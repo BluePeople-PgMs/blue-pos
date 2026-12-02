@@ -3,6 +3,7 @@
 import { StarRating } from "@/components/delivery/StarRating";
 import {
   ETIQUETA_ESTADO,
+  tonoEstadoDelivery,
   ORDEN_PROGRESO,
   type EstadoDelivery,
 } from "@/lib/delivery/estados";
@@ -225,8 +226,12 @@ export function DeliverySeguimientoView({
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">
           {pedido.folio ?? pedido.id.slice(0, 8)}
         </h1>
-        <p className="mt-1 text-sm font-medium text-foreground">
-          {ETIQUETA_ESTADO[pedido.status as EstadoDelivery]}
+        <p className="mt-2">
+          <span
+            className={`delivery-estado ${tonoEstadoDelivery(pedido.status as EstadoDelivery)}`}
+          >
+            {ETIQUETA_ESTADO[pedido.status as EstadoDelivery]}
+          </span>
         </p>
         {email ? <p className="text-xs text-muted">{email}</p> : null}
       </header>
@@ -253,7 +258,7 @@ export function DeliverySeguimientoView({
               key={est}
               className={`flex items-center gap-3 rounded-xl border px-3 py-2 text-sm ${
                 actual
-                  ? "border-accent bg-accent-soft/40 font-medium"
+                  ? `${tonoEstadoDelivery(est)} font-medium`
                   : hecho
                     ? "border-line bg-card"
                     : "border-line/60 opacity-60"

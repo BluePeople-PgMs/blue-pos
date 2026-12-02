@@ -14,8 +14,58 @@ const ID_SEGUIMIENTO_DEMO = "00000000-0000-4000-8000-00000000cafe";
 
 export const MAQUETA_EVENTO = "delivery-maqueta-change";
 
+const STORAGE_MAQUETA = "blue-pos-delivery-maqueta-v1";
+
+type MaquetaPersistida = {
+  orders: DeliveryOrderRow[];
+  items: DeliveryOrderItemRow[];
+  tomados: [string, string][];
+};
+
+let storageStamp = "";
+
+function sincronizarMaqueta() {
+  if (typeof window === "undefined") return;
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(STORAGE_MAQUETA);
+  } catch {
+    return;
+  }
+  if (raw == null || raw === storageStamp) return;
+  try {
+    const data = JSON.parse(raw) as MaquetaPersistida;
+    if (!Array.isArray(data.orders) || !Array.isArray(data.items)) return;
+    store = {
+      orders: data.orders,
+      items: data.items,
+      tomados: new Map(Array.isArray(data.tomados) ? data.tomados : []),
+    };
+    storageStamp = raw;
+  } catch {
+    /* conserva la copia en memoria */
+  }
+}
+
+function guardarMaqueta() {
+  if (typeof window === "undefined") return;
+  const payload: MaquetaPersistida = {
+    orders: store.orders,
+    items: store.items,
+    tomados: [...store.tomados.entries()],
+  };
+  const raw = JSON.stringify(payload);
+  storageStamp = raw;
+  try {
+    localStorage.setItem(STORAGE_MAQUETA, raw);
+  } catch {
+    /* sin espacio en el navegador */
+  }
+}
+
 export function notificarCambioMaqueta() {
   if (typeof window !== "undefined") {
+    guardarMaqueta();
     window.dispatchEvent(new Event(MAQUETA_EVENTO));
   }
 }
@@ -23,8 +73,17 @@ export function notificarCambioMaqueta() {
 export function suscribirMaqueta(onChange: () => void) {
   if (typeof window === "undefined") return () => {};
   const handler = () => onChange();
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== STORAGE_MAQUETA) return;
+    sincronizarMaqueta();
+    onChange();
+  };
   window.addEventListener(MAQUETA_EVENTO, handler);
-  return () => window.removeEventListener(MAQUETA_EVENTO, handler);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(MAQUETA_EVENTO, handler);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 export const CATALOGO_MAQUETA: ArticuloMenuVenta[] = [
@@ -262,6 +321,7 @@ export function maquetaCrearPedido(
   notas?: string | null,
   coords?: { lat: number; lng: number } | null,
 ): { data: { id: string; folio: string } | null; error: null } {
+  sincronizarMaqueta();
   const id = `mq-ord-${Date.now()}`;
   const folio = folioNuevo();
   const order = pedidoBase({
@@ -298,6 +358,7 @@ export function maquetaListarPedidosOps(
   statuses?: EstadoDelivery[],
   ascending = true,
 ): DeliveryOrderRow[] {
+  sincronizarMaqueta();
   let list = store.orders;
   if (statuses?.length) {
     list = list.filter((o) => statuses.includes(o.status));
@@ -311,6 +372,7 @@ export function maquetaListarPedidosOps(
 }
 
 export function maquetaListarPedidosRepartidor(): DeliveryOrderRow[] {
+  sincronizarMaqueta();
   return store.orders
     .filter(
       (o) =>
@@ -325,8 +387,9 @@ export function maquetaListarPedidosRepartidor(): DeliveryOrderRow[] {
 
 export function maquetaHistoricoRepartidor(): Pick<
   DeliveryOrderRow,
-  "id" | "folio" | "delivery_address" | "delivered_at" | "created_at"
+  "id" | "folio" | "delivery_address" | "delivered_at" |   "created_at"
 >[] {
+  sincronizarMaqueta();
   return store.orders
     .filter(
       (o) => o.status === "ENTREGADO" && o.driver_id === MAQUETA_DRIVER_ID,
@@ -349,10 +412,12 @@ export function maquetaHistoricoRepartidor(): Pick<
 export function maquetaObtenerPedido(
   orderId: string,
 ): DeliveryOrderRow | null {
+  sincronizarMaqueta();
   return store.orders.find((o) => o.id === orderId) ?? null;
 }
 
 export function maquetaListarItems(orderId: string): DeliveryOrderItemRow[] {
+  sincronizarMaqueta();
   return itemsDePedido(orderId);
 }
 
@@ -388,6 +453,7 @@ export function maquetaTogglePacked(
   itemId: string,
   isPacked: boolean,
 ): { error: { message: string } | null } {
+  sincronizarMaqueta();
   const it = store.items.find((i) => i.id === itemId);
   if (!it) return { error: { message: "Ítem no encontrado." } };
   it.is_packed = isPacked;

@@ -16,6 +16,22 @@ export const ETIQUETA_ESTADO: Record<EstadoDelivery, string> = {
   ENTREGADO: "Entregado",
 };
 
+/** Fondo pastel del estatus. Empacando, listo, en camino y entregado. */
+export function tonoEstadoDelivery(status: EstadoDelivery): string {
+  switch (status) {
+    case "EMPACANDO":
+      return "delivery-tono--empacando";
+    case "LISTO_PARA_PICKUP":
+      return "delivery-tono--listo";
+    case "EN_CAMINO":
+      return "delivery-tono--camino";
+    case "ENTREGADO":
+      return "delivery-tono--entregado";
+    default:
+      return "delivery-tono--pendiente";
+  }
+}
+
 /** Etiqueta de cierre en bandeja histórico (mesero/admin). */
 export const ETIQUETA_HISTORICO_ENTREGADO = "Finalizado y Entregado";
 

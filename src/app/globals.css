@@ -1061,3 +1061,138 @@ main .rounded-2xl.border.border-line.bg-card {
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
+
+.delivery-mapa-real {
+  position: relative;
+  height: 280px;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #d5e0ea;
+}
+
+.delivery-mapa-real__lienzo {
+  height: 100%;
+  width: 100%;
+}
+
+.delivery-mapa-real__lienzo.leaflet-container {
+  height: 100%;
+  width: 100%;
+  font-family: inherit;
+  z-index: 0;
+}
+
+.delivery-mapa-real__sombra {
+  position: absolute;
+  z-index: 500;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -4px 0 0 -5px;
+  border-radius: 999px;
+  background: rgba(10, 25, 49, 0.35);
+  pointer-events: none;
+}
+
+.delivery-mapa-real__pin {
+  position: absolute;
+  z-index: 501;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(10, 25, 49, 0.35));
+  transition: transform 0.15s ease;
+}
+
+.delivery-mapa-real.is-dragging .delivery-mapa-real__pin {
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.delivery-mapa-real__gps {
+  position: absolute;
+  z-index: 600;
+  right: 10px;
+  bottom: 28px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cine-navy);
+  box-shadow: 0 2px 8px rgba(10, 25, 49, 0.16);
+}
+
+.delivery-sugerencias {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  max-height: 11rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgba(10, 25, 49, 0.12);
+}
+
+.delivery-sugerencias button {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.delivery-sugerencias button:hover {
+  background: var(--accent-soft);
+}
+
+.delivery-estado {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  border: 1px solid transparent;
+}
+
+.delivery-tono--pendiente {
+  background: #eef2f6;
+  color: #475569;
+  border-color: #e2e8f0;
+}
+
+.delivery-tono--empacando {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.delivery-tono--listo {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.delivery-tono--camino {
+  background: #fce7f3;
+  color: #9d174d;
+  border-color: #fbcfe8;
+}
+
+.delivery-tono--entregado {
+  background: #d1fae5;
+  color: #047857;
+  border-color: #a7f3d0;
+}

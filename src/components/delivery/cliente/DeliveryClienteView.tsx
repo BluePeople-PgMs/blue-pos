@@ -420,18 +420,10 @@ export function DeliveryClienteView({ email }: { email?: string | null }) {
               </>
             ) : (
               <>
-                <label className="mt-4 block text-sm font-medium">
-                  Dirección de entrega
-                </label>
-                <textarea
-                  value={direccion}
-                  onChange={(e) => setDireccion(e.target.value)}
-                  rows={3}
-                  placeholder="Calle, número, colonia…"
-                  className="mt-1 w-full rounded-xl border border-line bg-background px-3 py-2 text-sm"
-                />
                 <div className="mt-4">
                   <SelectorPuntoMapa
+                    direccion={direccion}
+                    onDireccionChange={setDireccion}
                     value={puntoEntrega}
                     onChange={setPuntoEntrega}
                   />

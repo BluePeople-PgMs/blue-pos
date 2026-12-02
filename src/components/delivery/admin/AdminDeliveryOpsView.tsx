@@ -4,6 +4,7 @@ import {
   ETIQUETA_HISTORICO_ENTREGADO,
   etiquetaEstadoOps,
   textoCalificacion,
+  tonoEstadoDelivery,
   type EstadoDelivery,
 } from "@/lib/delivery/estados";
 import { AvisoMaquetaDelivery } from "@/components/delivery/AvisoMaquetaDelivery";
@@ -26,7 +27,7 @@ import {
   type DeliveryOrderRow,
 } from "@/lib/delivery/servicio";
 import { getSupabaseBrowser } from "@/lib/supabase";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type TabOps = "activos" | "historico";
 
@@ -46,6 +47,8 @@ export function AdminDeliveryOpsView() {
   const [cargando, setCargando] = useState(true);
 
   const historico = tab === "historico";
+  const seleccionadoRef = useRef(seleccionado);
+  seleccionadoRef.current = seleccionado;
 
   const recargar = useCallback(async () => {
     setCargando(true);
@@ -82,10 +85,14 @@ export function AdminDeliveryOpsView() {
   }, [recargar]);
 
   useEffect(() => {
-    if (deliverySoloMaqueta() && !historico) {
-      return suscribirMaqueta(() => void recargar());
+    if (deliverySoloMaqueta()) {
+      return suscribirMaqueta(() => {
+        void recargar();
+        const id = seleccionadoRef.current;
+        if (id) setItems(maquetaListarItems(id));
+      });
     }
-    if (!supabase || historico) return;
+    if (!supabase) return;
 
     const channel = supabase
       .channel("delivery-ops-orders")
@@ -245,7 +252,7 @@ export function AdminDeliveryOpsView() {
                       <span className="font-mono font-medium">
                         {p.folio ?? p.id.slice(0, 8)}
                       </span>
-                      <span className="text-xs font-medium text-accent">
+                      <span className={`delivery-estado ${tonoEstadoDelivery(p.status)}`}>
                         {etiquetaEstadoOps(p.status, historico)}
                       </span>
                     </div>
@@ -294,8 +301,10 @@ export function AdminDeliveryOpsView() {
                 <p className="mt-1 text-sm">{notasPedido(detalle)}</p>
               </>
             ) : null}
-            <p className="mt-2 text-xs text-muted">
-              Estado: {etiquetaEstadoOps(detalle.status, historico)}
+            <p className="mt-3">
+              <span className={`delivery-estado ${tonoEstadoDelivery(detalle.status)}`}>
+                {etiquetaEstadoOps(detalle.status, historico)}
+              </span>
             </p>
             <ul className="mt-3 flex flex-col gap-2 text-sm">
               {items.map((it) => (

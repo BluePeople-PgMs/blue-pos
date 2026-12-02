@@ -1,7 +1,7 @@
 "use client";
 
 import { AvisoMaquetaDelivery } from "@/components/delivery/AvisoMaquetaDelivery";
-import { ETIQUETA_ESTADO } from "@/lib/delivery/estados";
+import { ETIQUETA_ESTADO, tonoEstadoDelivery } from "@/lib/delivery/estados";
 import { PICKUP_TIENDA, deliverySoloMaqueta } from "@/lib/delivery/config";
 import {
   maquetaFinalizar,
@@ -295,8 +295,10 @@ export function RepartidorDeliveryView({ email }: { email?: string | null }) {
             </p>
           ) : null}
 
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">
-            {ETIQUETA_ESTADO[detalle.status]}
+          <p>
+            <span className={`delivery-estado ${tonoEstadoDelivery(detalle.status)}`}>
+              {ETIQUETA_ESTADO[detalle.status]}
+            </span>
           </p>
 
           <div className="repartidor-ruta-timeline mt-3">
