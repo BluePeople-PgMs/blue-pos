@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRol } from "@/components/contexto/RolContext";
-import type { RolSistema } from "@/lib/roles";
+import { esRutaPedidoCliente, type RolSistema } from "@/lib/roles";
 
 type EnlaceNav = {
   href: string;
@@ -34,6 +34,10 @@ export function NavMovilPrototipo() {
   const { rol, estado } = useRol();
   const rolActivo = estado === "listo" ? rol : "cajero";
   const enlaces = ENLACES.filter((e) => e.roles.includes(rolActivo));
+
+  if (esRutaPedidoCliente(ruta)) {
+    return null;
+  }
 
   return (
     <nav

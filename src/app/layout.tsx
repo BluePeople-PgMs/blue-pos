@@ -26,6 +26,11 @@ export const metadata: Metadata = {
   title: "Trattoria Blue",
   description:
     "Punto de venta de la trattoria. Comidas preparadas y productos empacados.",
+  viewport: {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

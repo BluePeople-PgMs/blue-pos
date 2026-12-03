@@ -163,10 +163,9 @@ export async function leerInventario() {
     };
   });
 
-  productos.sort((a, b) => {
-    if (a.orden !== b.orden) return a.orden - b.orden;
-    return a.nombre.localeCompare(b.nombre, "es");
-  });
+  productos.sort((a, b) =>
+    a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }),
+  );
 
   return {
     error: aviso,

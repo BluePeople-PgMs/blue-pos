@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { LogoPizza } from "@/components/LogoPizza";
@@ -212,6 +213,20 @@ export function FormularioLogin() {
               : "Registrarme"}
         </button>
       </form>
+
+      <p className="text-center text-sm text-muted">
+        ¿Quieres pedir sin cuenta?{" "}
+        <Link href="/pedir" className="font-semibold text-accent hover:underline">
+          Pedir a domicilio
+        </Link>
+        {" · "}
+        <Link
+          href="/seguimiento"
+          className="font-semibold text-accent hover:underline"
+        >
+          Seguimiento
+        </Link>
+      </p>
     </div>
   );
 }

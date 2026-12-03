@@ -522,9 +522,58 @@ export async function cobrarVenta(datos: {
     (productosVenta ?? []).map((producto) => [producto.id, producto.nombre]),
   );
 
-  const preparadoIds = productoIds.filter(
-    (id) => tipoPorId.get(id) === "preparado",
-  );
+  const comboIds = productoIds.filter((id) => tipoPorId.get(id) === "combo");
+  const componentesPorCombo = new Map<
+    string,
+    { productoId: string; cantidad: number }[]
+  >();
+
+  if (comboIds.length > 0) {
+    const { data: componentes, error: compError } = await supabase
+      .from("combo_componentes")
+      .select("combo_id, producto_id, cantidad")
+      .in("combo_id", comboIds);
+    if (compError) {
+      return { error: mensajeLegible(compError.message) };
+    }
+    const idsComponente = new Set<string>();
+    for (const fila of componentes ?? []) {
+      if (!fila.combo_id || !fila.producto_id) continue;
+      idsComponente.add(fila.producto_id);
+      const lista = componentesPorCombo.get(fila.combo_id) ?? [];
+      lista.push({
+        productoId: fila.producto_id,
+        cantidad: Number(fila.cantidad),
+      });
+      componentesPorCombo.set(fila.combo_id, lista);
+    }
+    const faltanTipo = [...idsComponente].filter((id) => !tipoPorId.has(id));
+    if (faltanTipo.length > 0) {
+      const { data: prodsComp, error: prodCompError } = await supabase
+        .from("productos")
+        .select("id, nombre, tipo")
+        .in("id", faltanTipo);
+      if (prodCompError) {
+        return { error: mensajeLegible(prodCompError.message) };
+      }
+      for (const p of prodsComp ?? []) {
+        tipoPorId.set(p.id, p.tipo);
+        nombrePorId.set(p.id, p.nombre);
+      }
+    }
+  }
+
+  const preparadoIds = [
+    ...new Set(
+      [
+        ...productoIds.filter((id) => tipoPorId.get(id) === "preparado"),
+        ...[...componentesPorCombo.values()]
+          .flat()
+          .map((c) => c.productoId)
+          .filter((id) => tipoPorId.get(id) === "preparado"),
+      ],
+    ),
+  ];
 
   const recetaPorPlato = new Map<
     string,
@@ -592,6 +641,49 @@ export async function cobrarVenta(datos: {
       for (const insumo of receta.lineas) {
         const total = insumo.cantidad * factor;
         salidas.set(insumo.insumoId, (salidas.get(insumo.insumoId) ?? 0) + total);
+      }
+      continue;
+    }
+
+    if (tipo === "combo") {
+      const piezas = componentesPorCombo.get(linea.productoId) ?? [];
+      if (piezas.length === 0) {
+        return {
+          error: `El combo ${linea.producto} no tiene componentes cargados.`,
+        };
+      }
+      for (const pieza of piezas) {
+        const cantidadPieza = linea.cantidad * pieza.cantidad;
+        const tipoPieza = tipoPorId.get(pieza.productoId);
+        const nombrePieza =
+          nombrePorId.get(pieza.productoId) ?? "componente del combo";
+        if (tipoPieza === "directo") {
+          salidas.set(
+            pieza.productoId,
+            (salidas.get(pieza.productoId) ?? 0) + cantidadPieza,
+          );
+          continue;
+        }
+        if (tipoPieza === "preparado") {
+          const receta = recetaPorPlato.get(pieza.productoId);
+          if (!receta || receta.lineas.length === 0) {
+            return {
+              error: `No hay receta para ${nombrePieza} (combo ${linea.producto}).`,
+            };
+          }
+          const factor = cantidadPieza / receta.rendimiento;
+          for (const insumo of receta.lineas) {
+            const total = insumo.cantidad * factor;
+            salidas.set(
+              insumo.insumoId,
+              (salidas.get(insumo.insumoId) ?? 0) + total,
+            );
+          }
+          continue;
+        }
+        return {
+          error: `No se pudo descontar inventario del combo ${linea.producto} (${nombrePieza}).`,
+        };
       }
     }
   }

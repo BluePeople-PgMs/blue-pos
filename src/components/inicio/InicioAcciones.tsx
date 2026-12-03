@@ -30,6 +30,13 @@ const ACCIONES: Accion[] = [
     roles: ["cajero", "administrador"],
   },
   {
+    href: "/domicilio",
+    titulo: "A Domicilio",
+    detalle: "Captura, cocina, listos, en camino y entrega.",
+    emoji: "🛵",
+    roles: ["cajero", "administrador"],
+  },
+  {
     href: "/inventario",
     titulo: "Entrar mercancía",
     detalle: "Administración: suma existencia antes de vender.",

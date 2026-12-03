@@ -55,6 +55,15 @@ export const menuModulos: ItemMenu[] = [
     roles: ["cajero", "administrador"],
   },
   {
+    nombre: "A Domicilio",
+    href: "/domicilio",
+    resumen:
+      "Pedidos a domicilio: captura, cocina, reparto y entrega (JSON local).",
+    tablas: ["localStorage (pedidos domicilio)", "productos (catálogo)"],
+    requiereSesion: true,
+    roles: ["cajero", "administrador"],
+  },
+  {
     nombre: "Pagos",
     href: "/pagos",
     resumen: "Cobra ventas abiertas y consulta historial de pagos.",

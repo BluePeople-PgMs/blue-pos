@@ -96,7 +96,7 @@ export function InventarioVista() {
 
   const visibles = useMemo(() => {
     const consulta = normalizar(busqueda.trim());
-    return productos.filter((producto) => {
+    const filtrados = productos.filter((producto) => {
       if (origen === "Insumos" && producto.tipo !== "insumo") return false;
       if (origen === "Empacados" && producto.tipo !== "directo") return false;
       if (categoria !== "Todas" && producto.categoria !== categoria) return false;
@@ -106,7 +106,18 @@ export function InventarioVista() {
         normalizar(producto.codigo).includes(consulta)
       );
     });
+    return [...filtrados].sort((a, b) =>
+      a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }),
+    );
   }, [productos, busqueda, categoria, origen]);
+
+  const productosOrdenados = useMemo(
+    () =>
+      [...productos].sort((a, b) =>
+        a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }),
+      ),
+    [productos],
+  );
 
   const seleccionado = productos.find((producto) => producto.id === productoId);
 
@@ -184,7 +195,7 @@ export function InventarioVista() {
               className="rounded-xl border border-line bg-background px-3 py-2 text-base font-normal"
             >
               <option value="">Elige del catálogo</option>
-              {productos.map((producto) => (
+              {productosOrdenados.map((producto) => (
                 <option key={producto.id} value={producto.id}>
                   {producto.nombre}
                   {producto.codigo ? ` · ${producto.codigo}` : ""}

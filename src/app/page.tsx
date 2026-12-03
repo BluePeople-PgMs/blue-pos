@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { EstadoConexion } from "@/components/EstadoConexion";
 import { LogoPizza } from "@/components/LogoPizza";
@@ -35,6 +36,34 @@ export default function Home() {
       >
         <EstadoConexion />
       </Suspense>
+
+      <section
+        className="rounded-2xl border border-line bg-card px-5 py-4 shadow-sm"
+        aria-labelledby="domicilio-cliente"
+      >
+        <h2 id="domicilio-cliente" className="text-lg font-semibold">
+          Pedir a domicilio (clientes)
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Enlace público para el menú en línea. Los pedidos comparten el mismo{" "}
+          <code className="text-xs">localStorage</code> en este navegador que el
+          módulo A Domicilio del personal.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <Link
+            href="/pedir"
+            className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white"
+          >
+            Abrir menú público
+          </Link>
+          <Link
+            href="/seguimiento"
+            className="rounded-full border border-line px-4 py-2 text-sm font-semibold"
+          >
+            Seguimiento de pedido
+          </Link>
+        </div>
+      </section>
 
       <InicioAcciones />
 

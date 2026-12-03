@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { LogoPizza } from "@/components/LogoPizza";
@@ -12,10 +12,12 @@ import {
   EVENTO_SESION,
   leerSesionLocal,
 } from "@/lib/sesionLocal";
+import { esRutaPedidoCliente } from "@/lib/roles";
 import { getSupabaseBrowser } from "@/lib/supabase";
 import { useMontado } from "@/lib/useMontado";
 
 export function BarraSesion() {
+  const pathname = usePathname();
   const router = useRouter();
   const montado = useMontado();
   const { estado: estadoRol, etiqueta: etiquetaRol } = useRol();
@@ -53,6 +55,30 @@ export function BarraSesion() {
   const sesionActiva =
     montado && Boolean(usuario || sesionLocal);
   const etiquetaSesion = usuario?.email ?? usuario?.id ?? sesionLocal ?? "";
+
+  if (esRutaPedidoCliente(pathname)) {
+    return (
+      <header className="sticky top-0 z-40 border-b border-line bg-card/95 backdrop-blur-md">
+        <div
+          aria-hidden="true"
+          className="h-1 bg-[linear-gradient(90deg,#3d6b45_0_33%,#f4efe6_33%_66%,#7a1f24_66%_100%)]"
+        />
+        <div className="mx-auto flex w-full max-w-[430px] items-center gap-3 px-4 py-2.5">
+          <Link href="/pedir" className="flex min-w-0 flex-1 items-center gap-2">
+            <LogoPizza className="size-8 shrink-0" />
+            <span className="min-w-0 flex flex-col">
+              <span className="truncate font-display text-lg leading-tight font-semibold tracking-tight text-foreground">
+                Trattoria Blue
+              </span>
+              <span className="text-[0.6rem] font-medium tracking-[0.12em] text-muted uppercase">
+                App cliente
+              </span>
+            </span>
+          </Link>
+        </div>
+      </header>
+    );
+  }
 
   async function cerrarSesion() {
     const supabase = getSupabaseBrowser();

@@ -16,12 +16,21 @@ const RUTAS_CAJERO = new Set([
   "/",
   "/login",
   "/ventas",
+  "/domicilio",
   "/catalogos",
   "/catalogos/comidas",
   "/catalogos/productos",
 ]);
 
+/** Flujo público del cliente (sin menú del punto de venta). */
+export function esRutaPedidoCliente(pathname: string) {
+  return pathname.startsWith("/pedir") || pathname.startsWith("/seguimiento");
+}
+
 export function rutaPermitida(rol: RolSistema, pathname: string) {
+  if (esRutaPedidoCliente(pathname)) {
+    return true;
+  }
   if (rol === "administrador") return true;
   if (RUTAS_CAJERO.has(pathname)) return true;
   return pathname.startsWith("/catalogos/");
