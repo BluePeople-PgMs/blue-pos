@@ -45,6 +45,9 @@ export type PedidoAlmacenado = {
   creadoEn: string;
   /** Venta cobrada en Supabase al confirmar entrega. */
   ventaId?: string | null;
+  /** Checkout Session de Stripe cuando el cliente pagó con tarjeta en /pedir. */
+  stripeSessionId?: string | null;
+  pagadoConStripe?: boolean;
   esPrueba?: boolean;
   inventarioSuficiente?: boolean;
   faltantesInventario?: FaltanteInventario[];

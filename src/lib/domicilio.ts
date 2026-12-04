@@ -27,6 +27,11 @@ import {
   type FaltanteInventario,
 } from "@/lib/inventario-pedido";
 import { getSupabaseBrowser } from "@/lib/supabase";
+import { getSupabaseServer } from "@/lib/supabase-server";
+function supabaseCatalogoPublico() {
+  if (typeof window !== "undefined") return getSupabaseBrowser();
+  return getSupabaseServer();
+}
 
 export type { EstadoPedido };
 export {
@@ -57,6 +62,7 @@ export type PedidoLista = {
   esPrueba: boolean;
   origen: OrigenPedido;
   inventarioSuficiente: boolean;
+  pagadoConStripe: boolean;
 };
 
 export type LineaPedidoDetalle = {
@@ -182,6 +188,7 @@ function aLista(p: PedidoAlmacenado): PedidoLista {
     esPrueba: Boolean(p.esPrueba),
     origen: p.origen ?? "staff",
     inventarioSuficiente: p.inventarioSuficiente !== false,
+    pagadoConStripe: Boolean(p.pagadoConStripe),
   };
 }
 
@@ -347,7 +354,7 @@ async function cargarProductosVenta() {
 }
 
 async function cargarProductosPublicos() {
-  const supabase = getSupabaseBrowser();
+  const supabase = supabaseCatalogoPublico();
   if (!supabase) {
     return { error: "Faltan las variables de Supabase.", productos: [] as ProductoDomicilio[] };
   }
@@ -443,6 +450,69 @@ type CrearPedidoOpciones = {
   conUsuario: boolean;
 };
 
+export type InputPedidoDomicilioCliente = {
+  cliente: string;
+  domicilio: string;
+  telefono?: string;
+  notas?: string;
+  lineas: LineaPedidoInput[];
+};
+
+/** Valida inventario y totales antes de crear el pedido o abrir Stripe Checkout. */
+export async function prepararPedidoDomicilioCliente(input: InputPedidoDomicilioCliente) {
+  if (!input.cliente.trim()) {
+    return { error: "El nombre del cliente es obligatorio" as string | null };
+  }
+  if (!input.domicilio.trim()) {
+    return { error: "El domicilio es obligatorio" as string | null };
+  }
+  if (!input.lineas.length) {
+    return { error: "Agrega al menos un producto" as string | null };
+  }
+
+  const { productos, error: catError } = await cargarProductosPublicos();
+  if (catError) return { error: catError };
+
+  const { error: lineasError, lineas, subtotalProductos } = await construirLineas(
+    input.lineas,
+    productos,
+  );
+  if (lineasError) return { error: lineasError };
+
+  const totales = calcularTotalesDomicilio(subtotalProductos);
+
+  const revision = await revisarInventarioParaLineas(
+    lineas.map((l) => ({
+      productoId: l.productoId,
+      cantidad: l.cantidad,
+      producto: l.productoNombre,
+    })),
+    { sinSesion: true },
+  );
+  if (revision.error) return { error: revision.error };
+
+  if (!revision.suficiente) {
+    const lista = revision.faltantes
+      .map((f) => `${f.nombre}: hay ${f.hay}, se necesitan ${f.necesita}`)
+      .join("; ");
+    return { error: `Inventario insuficiente. ${lista}` };
+  }
+
+  return {
+    error: null as string | null,
+    lineas,
+    totales,
+    revision,
+    lineasCompact: input.lineas
+      .map((l) => `${l.producto_id}:${Math.trunc(l.cantidad)}`)
+      .join(","),
+  };
+}
+
+export function pedidoPorStripeSession(sessionId: string) {
+  return pedidosAlmacenados().find((p) => p.stripeSessionId === sessionId);
+}
+
 async function insertarPedidoDomicilio(
   input: {
     cliente: string;
@@ -450,17 +520,30 @@ async function insertarPedidoDomicilio(
     telefono?: string;
     notas?: string;
     lineas: LineaPedidoInput[];
+    stripeSessionId?: string;
+    pagadoConStripe?: boolean;
   },
   opciones: CrearPedidoOpciones,
 ) {
-  if (!input.cliente.trim()) {
-    return { error: "El nombre del cliente es obligatorio", id: null as string | null, folio: null as string | null };
-  }
-  if (!input.domicilio.trim()) {
-    return { error: "El domicilio es obligatorio", id: null, folio: null };
-  }
-  if (!input.lineas.length) {
-    return { error: "Agrega al menos un producto", id: null, folio: null };
+  const preparado =
+    opciones.origen === "cliente"
+      ? await prepararPedidoDomicilioCliente(input)
+      : null;
+
+  if (opciones.origen === "cliente" && preparado) {
+    if (preparado.error) {
+      return { error: preparado.error, id: null as string | null, folio: null as string | null };
+    }
+  } else {
+    if (!input.cliente.trim()) {
+      return { error: "El nombre del cliente es obligatorio", id: null as string | null, folio: null as string | null };
+    }
+    if (!input.domicilio.trim()) {
+      return { error: "El domicilio es obligatorio", id: null, folio: null };
+    }
+    if (!input.lineas.length) {
+      return { error: "Agrega al menos un producto", id: null, folio: null };
+    }
   }
 
   const { productos, error: catError } =
@@ -477,14 +560,19 @@ async function insertarPedidoDomicilio(
 
   const totales = calcularTotalesDomicilio(subtotalProductos);
 
-  const revision = await revisarInventarioParaLineas(
-    lineas.map((l) => ({
-      productoId: l.productoId,
-      cantidad: l.cantidad,
-      producto: l.productoNombre,
-    })),
-    opciones.origen === "cliente" ? { sinSesion: true } : undefined,
-  );
+  const yaValidoEnCheckout =
+    Boolean(input.stripeSessionId) && Boolean(input.pagadoConStripe);
+
+  const revision = yaValidoEnCheckout
+    ? { error: null as string | null, faltantes: [], suficiente: true }
+    : await revisarInventarioParaLineas(
+        lineas.map((l) => ({
+          productoId: l.productoId,
+          cantidad: l.cantidad,
+          producto: l.productoNombre,
+        })),
+        opciones.origen === "cliente" ? { sinSesion: true } : undefined,
+      );
   if (revision.error) return { error: revision.error, id: null, folio: null };
 
   if (opciones.exigirInventario && !opciones.esPrueba && !revision.suficiente) {
@@ -496,6 +584,13 @@ async function insertarPedidoDomicilio(
       id: null,
       folio: null,
     };
+  }
+
+  if (input.stripeSessionId) {
+    const duplicado = pedidoPorStripeSession(input.stripeSessionId);
+    if (duplicado) {
+      return { error: null, id: duplicado.id, folio: duplicado.folio };
+    }
   }
 
   const usuario = opciones.conUsuario ? await usuarioActual() : { usuarioId: null, usuarioNombre: null };
@@ -519,6 +614,8 @@ async function insertarPedidoDomicilio(
     creadoEn: cuando,
     origen: opciones.origen,
     esPrueba: opciones.esPrueba,
+    stripeSessionId: input.stripeSessionId ?? null,
+    pagadoConStripe: Boolean(input.pagadoConStripe),
     inventarioSuficiente: revision.suficiente,
     faltantesInventario: revision.faltantes,
     lineas,
@@ -529,7 +626,9 @@ async function insertarPedidoDomicilio(
         usuarioId: usuario.usuarioId,
         usuarioNombre:
           opciones.origen === "cliente"
-            ? "Cliente en línea"
+            ? input.pagadoConStripe
+              ? "Cliente en línea (tarjeta)"
+              : "Cliente en línea"
             : usuario.usuarioNombre,
       },
     ],
@@ -572,6 +671,24 @@ export async function crearPedidoDomicilioCliente(input: {
     exigirInventario: true,
     conUsuario: false,
   });
+}
+
+/** Tras Checkout exitoso: idempotente por stripeSessionId. */
+export async function crearPedidoDomicilioClientePagado(
+  input: InputPedidoDomicilioCliente & { stripeSessionId: string },
+) {
+  return insertarPedidoDomicilio(
+    {
+      ...input,
+      pagadoConStripe: true,
+    },
+    {
+      origen: "cliente",
+      esPrueba: false,
+      exigirInventario: true,
+      conUsuario: false,
+    },
+  );
 }
 
 export async function consultarSeguimientoPedido(folio: string, telefono: string) {

@@ -776,6 +776,11 @@ function TarjetaPedido({
                 Cliente
               </span>
             ) : null}
+            {pedido.pagadoConStripe ? (
+              <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-900">
+                Pagado (Stripe)
+              </span>
+            ) : null}
             {pedido.esPrueba ? (
               <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium">
                 Prueba
@@ -962,6 +967,11 @@ function DetallePedido({
           {detalle.origen === "cliente" ? (
             <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900">
               Pedido en línea
+            </span>
+          ) : null}
+          {detalle.pagadoConStripe ? (
+            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-900">
+              Pagado con tarjeta (Stripe)
             </span>
           ) : null}
           {detalle.esPrueba ? (

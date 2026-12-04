@@ -12,13 +12,16 @@
     "sembrar:recetas": "node --experimental-strip-types scripts/sembrar-recetas.ts",
     "auth:sin-confirmacion": "node scripts/desactivar-confirmacion-email.mjs",
     "probar:domicilio": "node --experimental-strip-types scripts/probar-domicilio-logica.ts",
-    "probar:cliente": "node --experimental-strip-types scripts/probar-domicilio-cliente.ts"
+    "probar:cliente": "node --experimental-strip-types scripts/probar-domicilio-cliente.ts",
+    "verificar:stripe": "node scripts/verificar-stripe.mjs",
+    "verificar:existencias": "node scripts/verificar-existencias-anon.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.1",
     "next": "16.4.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "stripe": "^23.2.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",

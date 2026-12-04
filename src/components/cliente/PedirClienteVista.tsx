@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  crearPedidoDomicilioCliente,
   leerMenuCliente,
   revisarInventarioLineaMenuCliente,
   type ProductoMenuCliente,
@@ -26,7 +26,16 @@ function dinero(n: number) {
   }).format(n);
 }
 
+type BorradorPedir = {
+  cliente: string;
+  telefono: string;
+  domicilio: string;
+  notas?: string;
+  lineas: { producto_id: string; cantidad: number }[];
+};
+
 export function PedirClienteVista() {
+  const searchParams = useSearchParams();
   const [paso, setPaso] = useState<Paso>("menu");
   const [productos, setProductos] = useState<ProductoMenuCliente[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +64,29 @@ export function PedirClienteVista() {
   useEffect(() => {
     recargarMenu();
   }, [recargarMenu]);
+
+  useEffect(() => {
+    if (searchParams.get("pago") !== "cancelado") return;
+    const raw = sessionStorage.getItem("pedir_borrador");
+    if (!raw) {
+      setError("El pago se canceló. Puedes intentar de nuevo cuando quieras.");
+      return;
+    }
+    try {
+      const b = JSON.parse(raw) as BorradorPedir;
+      setNombre(b.cliente);
+      setTelefono(b.telefono);
+      setDomicilio(b.domicilio);
+      setIndicaciones(b.notas ?? "");
+      setCarrito(
+        new Map(b.lineas.map((l) => [l.producto_id, l.cantidad] as const)),
+      );
+      setPaso("confirmar");
+      setError("El pago se canceló. Revisa tu pedido y vuelve a pagar.");
+    } catch {
+      setError("El pago se canceló. Puedes armar tu pedido de nuevo.");
+    }
+  }, [searchParams]);
 
   function reiniciarPedido() {
     setPaso("menu");
@@ -160,11 +192,12 @@ export function PedirClienteVista() {
     setPaso("confirmar");
   }
 
-  async function confirmarPedido() {
+  async function pagarConTarjeta() {
     if (enviando) return;
     setEnviando(true);
     setError(null);
-    const r = await crearPedidoDomicilioCliente({
+
+    const payload = {
       cliente: nombre,
       telefono,
       domicilio,
@@ -173,14 +206,26 @@ export function PedirClienteVista() {
         producto_id: l.producto.id,
         cantidad: l.cantidad,
       })),
-    });
-    setEnviando(false);
-    if (r.error || !r.folio) {
-      setError(r.error ?? "No se pudo crear el pedido.");
-      return;
+    };
+
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { error?: string; url?: string };
+      if (!res.ok || !data.url) {
+        setError(data.error ?? "No se pudo iniciar el pago con tarjeta.");
+        setEnviando(false);
+        return;
+      }
+      sessionStorage.setItem("pedir_borrador", JSON.stringify(payload));
+      window.location.href = data.url;
+    } catch {
+      setError("No se pudo conectar con el servicio de pago.");
+      setEnviando(false);
     }
-    setFolio(r.folio);
-    setPaso("exito");
   }
 
   if (paso === "exito" && folio) {
@@ -387,14 +432,18 @@ export function PedirClienteVista() {
               </div>
             ) : null}
           </dl>
+          <p className="rounded-xl bg-line/15 px-3 py-2 text-xs leading-relaxed text-muted">
+            Pagarás con tarjeta en Stripe (entorno seguro). El pedido se crea
+            cuando el pago sea aprobado.
+          </p>
           <div className="flex flex-col gap-2">
             <button
               type="button"
               disabled={enviando}
-              onClick={() => void confirmarPedido()}
+              onClick={() => void pagarConTarjeta()}
               className="min-h-12 w-full rounded-2xl bg-accent text-base font-semibold text-white disabled:opacity-50 active:opacity-90"
             >
-              {enviando ? "Enviando…" : "Confirmar pedido"}
+              {enviando ? "Redirigiendo a Stripe…" : "Pagar con tarjeta"}
             </button>
             <button
               type="button"

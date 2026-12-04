@@ -1,4 +1,17 @@
 import { getSupabaseBrowser } from "@/lib/supabase";
+import {
+  getSupabaseServer,
+  getSupabaseServiceRole,
+} from "@/lib/supabase-server";
+
+function supabaseInventario(opciones?: { sinSesion?: boolean }) {
+  if (typeof window !== "undefined") return getSupabaseBrowser();
+  if (opciones?.sinSesion) {
+    const privilegiado = getSupabaseServiceRole();
+    if (privilegiado) return privilegiado;
+  }
+  return getSupabaseServer();
+}
 
 export type LineaInventario = {
   productoId: string;
@@ -14,6 +27,13 @@ export type FaltanteInventario = {
 };
 
 function mensajeLegible(mensaje: string) {
+  if (mensaje.includes("permission denied for table existencias")) {
+    return (
+      "Falta permiso de lectura en existencias para pedidos sin sesión. " +
+      "En Supabase → SQL Editor ejecuta el archivo supabase/aplicar-existencias-anon.sql " +
+      "o añade SUPABASE_SERVICE_ROLE_KEY en .env.local (solo servidor)."
+    );
+  }
   if (mensaje.includes("<") || mensaje.length > 200) {
     return "No se pudo revisar el inventario.";
   }
@@ -27,7 +47,7 @@ export async function revisarInventarioParaLineas(
   lineas: LineaInventario[],
   opciones?: { sinSesion?: boolean },
 ) {
-  const supabase = getSupabaseBrowser();
+  const supabase = supabaseInventario(opciones);
   if (!supabase) {
     return {
       error: "Faltan las variables de Supabase.",
