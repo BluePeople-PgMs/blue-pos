@@ -10,19 +10,24 @@
     "typecheck": "tsc --noEmit",
     "sembrar:catalogo": "node --experimental-strip-types scripts/sembrar-catalogo.ts",
     "sembrar:recetas": "node --experimental-strip-types scripts/sembrar-recetas.ts",
-    "auth:sin-confirmacion": "node scripts/desactivar-confirmacion-email.mjs"
+    "auth:sin-confirmacion": "node scripts/desactivar-confirmacion-email.mjs",
+    "db:migrate": "node scripts/aplicar-todas-migraciones.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.1",
+    "leaflet": "^1.9.4",
     "next": "16.4.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-leaflet": "^5.0.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "pg": "^8.16.3",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
     "tailwindcss": "^4",

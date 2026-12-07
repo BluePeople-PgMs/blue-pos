@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRol } from "@/components/contexto/RolContext";
-import { rutaPermitida } from "@/lib/roles";
+import { esRutaPortalCliente, rutaPermitida } from "@/lib/roles";
 import type { ReactNode } from "react";
 
 export function GuardiaRutaPorRol({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { estado, rol, etiqueta } = useRol();
+
+  if (esRutaPortalCliente(pathname)) {
+    return children;
+  }
 
   if (estado !== "listo") {
     return children;

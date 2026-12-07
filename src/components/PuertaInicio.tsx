@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { leerRolPerfilCrudo } from "@/lib/perfil";
 import { EVENTO_SESION, leerSesionLocal } from "@/lib/sesionLocal";
 import { getSupabaseBrowser } from "@/lib/supabase";
 
@@ -24,9 +25,14 @@ export function PuertaInicio({ children }: { children: ReactNode }) {
         return;
       }
 
-      void supabase.auth.getUser().then(({ data }) => {
+      void supabase.auth.getUser().then(async ({ data }) => {
         if (!activo) return;
         if (data.user) {
+          const rol = await leerRolPerfilCrudo();
+          if (rol === "cliente_portal") {
+            router.replace("/orden/cuenta");
+            return;
+          }
           setEstado("ok");
           return;
         }

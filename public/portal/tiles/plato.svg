@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Platillo">
+  <rect width="120" height="120" fill="#fff8f0"/>
+  <ellipse cx="60" cy="72" rx="46" ry="16" fill="#ddd"/>
+  <ellipse cx="60" cy="68" rx="38" ry="28" fill="#f4efe6"/>
+  <circle cx="50" cy="62" r="8" fill="#3d6b45" opacity=".85"/>
+  <circle cx="70" cy="58" r="6" fill="#7a1f24" opacity=".75"/>
+  <circle cx="62" cy="72" r="5" fill="#c47a2c"/>
+</svg>

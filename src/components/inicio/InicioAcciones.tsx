@@ -15,6 +15,27 @@ type Accion = {
 
 const ACCIONES: Accion[] = [
   {
+    href: "/orden",
+    titulo: "Portal de pedidos",
+    detalle: "Vista cliente móvil para ordenar en línea (demo).",
+    emoji: "📱",
+    roles: ["cajero", "administrador"],
+  },
+  {
+    href: "/domicilio",
+    titulo: "Tablero domicilio",
+    detalle: "Cocina: recibido → listo para salir.",
+    emoji: "🍝",
+    roles: ["cajero", "administrador"],
+  },
+  {
+    href: "/reparto",
+    titulo: "Reparto",
+    detalle: "Ruta y marcar entregado.",
+    emoji: "🛵",
+    roles: ["cajero", "administrador"],
+  },
+  {
     href: "/ventas",
     titulo: "Cobrar una venta",
     detalle: "Arma el carrito, elige pago y revisa el folio.",

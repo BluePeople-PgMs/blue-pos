@@ -47,6 +47,22 @@ export const menuModulos: ItemMenu[] = [
     roles: ["administrador"],
   },
   {
+    nombre: "Domicilios",
+    href: "/domicilio",
+    resumen: "Kanban de pedidos a domicilio.",
+    tablas: ["entregas", "ventas"],
+    requiereSesion: true,
+    roles: ["cajero", "administrador"],
+  },
+  {
+    nombre: "Reparto",
+    href: "/reparto",
+    resumen: "Entregas en ruta.",
+    tablas: ["entregas"],
+    requiereSesion: true,
+    roles: ["cajero", "administrador"],
+  },
+  {
     nombre: "Ventas",
     href: "/ventas",
     resumen: "Abrir ventas, agregar productos y cobrar.",

@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { LogoPizza } from "@/components/LogoPizza";
+import { leerRolPerfilCrudo } from "@/lib/perfil";
 import { guardarSesionLocal } from "@/lib/sesionLocal";
 import { getSupabaseBrowser } from "@/lib/supabase";
 
@@ -57,6 +58,15 @@ export function FormularioLogin() {
       setCargando(false);
       if (error || !data.session) {
         setMensaje(error?.message ?? "Supabase no abrió la sesión.");
+        return;
+      }
+
+      const rolCrudo = await leerRolPerfilCrudo();
+      if (rolCrudo === "cliente_portal") {
+        await supabase.auth.signOut();
+        setMensaje(
+          "Esta cuenta es del portal de clientes. Entra en /orden/cuenta, no en el login del POS.",
+        );
         return;
       }
 

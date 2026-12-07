@@ -43,3 +43,25 @@ export async function leerRolUsuario(): Promise<{
 
   return { rol: ROL_PREDETERMINADO, error: null };
 }
+
+export type RolPerfilDb =
+  | "cajero"
+  | "administrador"
+  | "cliente_portal"
+  | (string & {});
+
+export async function leerRolPerfilCrudo(): Promise<RolPerfilDb | null> {
+  const supabase = getSupabaseBrowser();
+  if (!supabase) return null;
+
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return null;
+
+  const { data } = await supabase
+    .from("perfiles")
+    .select("rol")
+    .eq("id", userData.user.id)
+    .maybeSingle();
+
+  return typeof data?.rol === "string" ? data.rol : null;
+}

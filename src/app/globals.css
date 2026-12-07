@@ -47,3 +47,18 @@ h3 {
   font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
   font-weight: 600;
 }
+
+.portal-app-backdrop {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% -20%, var(--olive-soft), transparent),
+    var(--background);
+}
+
+.portal-app-screen {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.portal-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}

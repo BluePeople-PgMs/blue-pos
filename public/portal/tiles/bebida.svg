@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Bebida">
+  <rect width="120" height="120" fill="#e3f2fd"/>
+  <path d="M48 36h24l-6 52H54L48 36z" fill="#fff" stroke="#6e564c" stroke-width="2"/>
+  <path d="M48 48h24" stroke="#3d6b45" stroke-width="3"/>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Producto">
+  <rect width="120" height="120" fill="#e8f5e9"/>
+  <rect x="44" y="32" width="32" height="56" rx="4" fill="#fff" stroke="#3d6b45" stroke-width="2"/>
+  <rect x="50" y="40" width="20" height="14" rx="2" fill="#3d6b45" opacity=".3"/>
+</svg>
