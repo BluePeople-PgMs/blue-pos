@@ -1,0 +1,3 @@
+-- En Supabase Dashboard → SQL Editor, ejecuta en este orden el contenido completo de:
+--   1) supabase/migrations/20261209180000_productos_metadata_rls.sql
+--   2) supabase/migrations/20261209180100_inventario_merma_rpc.sql

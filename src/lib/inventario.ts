@@ -1,3 +1,8 @@
+import { nombreInventarioEnEspanol } from "@/lib/inventario-nombres-es";
+import {
+  registrarEntradaRpc,
+  registrarMermaRpc,
+} from "@/lib/inventario-rpc";
 import { getSupabaseBrowser } from "@/lib/supabase";
 
 export type ProductoInventario = {
@@ -16,7 +21,12 @@ export type CajaInventario = {
   nombre: string;
 };
 
-export type TipoMovimientoInventario = "entrada" | "salida_venta" | "cancelacion";
+export type TipoMovimientoInventario =
+  | "entrada"
+  | "salida_venta"
+  | "cancelacion"
+  | "merma"
+  | "salida_domicilio";
 
 export type MovimientoReciente = {
   id: string;
@@ -89,7 +99,13 @@ export async function leerInventario() {
       supabase
         .from("movimientos_inventario")
         .select("id, producto_id, cantidad, nota, created_at, tipo, venta_id")
-        .in("tipo", ["entrada", "salida_venta", "cancelacion"])
+        .in("tipo", [
+          "entrada",
+          "salida_venta",
+          "cancelacion",
+          "merma",
+          "salida_domicilio",
+        ])
         .order("created_at", { ascending: false })
         .limit(12),
     ]);
@@ -128,12 +144,14 @@ export async function leerInventario() {
           ? unidades.get(producto.unidad_id)
           : undefined;
         const tipo = movimiento.tipo as TipoMovimientoInventario;
+        const codigo = producto?.codigo ?? "";
+        const nombreBase = producto?.nombre ?? "Producto";
         return {
           id: movimiento.id,
           tipo,
-          producto: producto?.nombre ?? "Producto",
+          producto: nombreInventarioEnEspanol(codigo, nombreBase),
           cantidad: Number(movimiento.cantidad),
-          unidad: unidad?.abreviatura ?? unidad?.nombre ?? "",
+          unidad: unidad?.nombre ?? unidad?.abreviatura ?? "",
           nota: movimiento.nota ?? "",
           folioVenta: movimiento.venta_id
             ? (folios.get(movimiento.venta_id) ?? null)
@@ -151,14 +169,15 @@ export async function leerInventario() {
     const unidad = producto.unidad_id
       ? unidades.get(producto.unidad_id)
       : undefined;
+    const codigo = producto.codigo ?? "";
     return {
       id: producto.id,
-      nombre: producto.nombre,
-      codigo: producto.codigo ?? "",
+      nombre: nombreInventarioEnEspanol(codigo, producto.nombre),
+      codigo,
       tipo: producto.tipo,
       categoria: categoria?.nombre ?? "Sin categoría",
       orden: categoria?.orden ?? 999,
-      unidad: unidad?.abreviatura ?? unidad?.nombre ?? "",
+      unidad: unidad?.nombre ?? unidad?.abreviatura ?? "",
       existencia: aviso ? null : (existencias.get(producto.id) ?? 0),
     };
   });
@@ -196,60 +215,40 @@ export async function registrarEntrada(datos: {
     return { error: "La cantidad tiene que ser mayor a cero." };
   }
 
-  const { data: actual, error: leerError } = await supabase
-    .from("existencias")
-    .select("id, cantidad")
-    .eq("producto_id", datos.productoId)
-    .maybeSingle();
+  return registrarEntradaRpc({
+    productoId: datos.productoId,
+    cantidad: datos.cantidad,
+    nota: datos.nota.trim() || undefined,
+    cajaId: datos.cajaId,
+  });
+}
 
-  if (leerError) {
-    return { error: mensajeLegible(leerError.message) };
+export async function registrarMerma(datos: {
+  productoId: string;
+  cantidad: number;
+  nota: string;
+  cajaId: string | null;
+}) {
+  const supabase = getSupabaseBrowser();
+  if (!supabase) {
+    return { error: "Faltan las variables de Supabase." };
   }
 
-  const anterior = Number(actual?.cantidad ?? 0);
-  const siguiente = anterior + datos.cantidad;
-
-  if (actual) {
-    const { error } = await supabase
-      .from("existencias")
-      .update({ cantidad: siguiente })
-      .eq("id", actual.id);
-    if (error) return { error: mensajeLegible(error.message) };
-  } else {
-    const { error } = await supabase.from("existencias").insert({
-      producto_id: datos.productoId,
-      cantidad: siguiente,
-    });
-    if (error) return { error: mensajeLegible(error.message) };
+  const { data: sesionData } = await supabase.auth.getSession();
+  if (!sesionData.session) {
+    return { error: SIN_SESION };
   }
 
-  const { error: movimientoError } = await supabase
-    .from("movimientos_inventario")
-    .insert({
-      producto_id: datos.productoId,
-      caja_id: datos.cajaId,
-      venta_id: null,
-      tipo: "entrada",
-      cantidad: datos.cantidad,
-      nota: datos.nota.trim() || null,
-    });
-
-  if (movimientoError) {
-    if (actual) {
-      await supabase
-        .from("existencias")
-        .update({ cantidad: anterior })
-        .eq("id", actual.id);
-    } else {
-      await supabase
-        .from("existencias")
-        .delete()
-        .eq("producto_id", datos.productoId);
-    }
-    return { error: mensajeLegible(movimientoError.message) };
+  if (!(datos.cantidad > 0)) {
+    return { error: "La cantidad tiene que ser mayor a cero." };
   }
 
-  return { error: null };
+  return registrarMermaRpc({
+    productoId: datos.productoId,
+    cantidad: datos.cantidad,
+    nota: datos.nota.trim() || undefined,
+    cajaId: datos.cajaId,
+  });
 }
 
 function mensajeLegible(mensaje: string) {

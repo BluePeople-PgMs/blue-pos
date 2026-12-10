@@ -6,7 +6,6 @@ import {
   avanzarPedidoDomicilio,
   cancelarPedidoDomicilio,
   crearPedidoDomicilio,
-  datosPedidoPrueba,
   etiquetaEstadoPedido,
   pedidoSePuedeCancelar,
   leerPedidoDomicilio,
@@ -224,30 +223,6 @@ export function DomicilioVista() {
     if (r.id) setPedidoId(r.id);
   }
 
-  async function onPedidoPrueba() {
-    const datos = datosPedidoPrueba(productos);
-    if (!datos) {
-      setError("No hay productos en el catálogo para la prueba.");
-      return;
-    }
-    setCliente(datos.cliente);
-    setDomicilio(datos.domicilio);
-    setTelefono(datos.telefono);
-    setNotas(datos.notas);
-    setLineasForm(
-      datos.lineas.map((l) => ({ productoId: l.producto_id, cantidad: l.cantidad })),
-    );
-    setEnviando(true);
-    const r = await crearPedidoDomicilio({ ...datos, esPrueba: true });
-    setEnviando(false);
-    if (r.error) setError(r.error);
-    else {
-      setMensaje("Pedido de prueba guardado.");
-      await recargar();
-      if (r.id) setPedidoId(r.id);
-    }
-  }
-
   async function onAvanzar(
     id: string,
     opts?: { repartidor?: string; codigoConfirmacion?: string },
@@ -262,9 +237,7 @@ export function DomicilioVista() {
     else {
       setMensaje(
         antes === "en_camino"
-          ? pedidoPrevio?.esPrueba
-            ? "Entregado (prueba). No se registró venta ni movió inventario."
-            : "Entregado. Venta cobrada e inventario actualizado."
+          ? "Entregado. Venta cobrada e inventario actualizado."
           : "Estado actualizado.",
       );
       setConfirmarEntrega(null);
@@ -482,8 +455,7 @@ export function DomicilioVista() {
                   ))}
                 </ul>
                 <p className="mt-1 text-xs text-muted">
-                  No podrás guardar un pedido real hasta tener existencia. El
-                  pedido de prueba no afecta ventas ni inventario.
+                  No podrás guardar el pedido hasta tener existencia suficiente.
                 </p>
               </div>
             ) : null}
@@ -558,14 +530,6 @@ export function DomicilioVista() {
                 className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
               >
                 Guardar pedido
-              </button>
-              <button
-                type="button"
-                disabled={enviando}
-                onClick={() => void onPedidoPrueba()}
-                className="rounded-xl border border-dashed border-accent px-4 py-2 text-sm font-semibold text-accent hover:bg-accent-soft disabled:opacity-50"
-              >
-                Pedido de prueba
               </button>
             </div>
           </section>
@@ -781,11 +745,6 @@ function TarjetaPedido({
                 Pagado (Stripe)
               </span>
             ) : null}
-            {pedido.esPrueba ? (
-              <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium">
-                Prueba
-              </span>
-            ) : null}
             {!pedido.inventarioSuficiente ? (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
                 Sin inventario
@@ -972,11 +931,6 @@ function DetallePedido({
           {detalle.pagadoConStripe ? (
             <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-900">
               Pagado con tarjeta (Stripe)
-            </span>
-          ) : null}
-          {detalle.esPrueba ? (
-            <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium">
-              Prueba (sin venta)
             </span>
           ) : null}
           {!detalle.inventarioSuficiente ? (

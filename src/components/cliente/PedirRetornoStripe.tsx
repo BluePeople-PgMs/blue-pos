@@ -44,6 +44,22 @@ export function PedirRetornoStripe() {
         return;
       }
 
+      const consumoRes = await fetch("/api/pedido/consumir-inventario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId }),
+      });
+      const consumoData = (await consumoRes.json()) as { error?: string };
+      if (!consumoRes.ok) {
+        if (!activo) return;
+        setEstado("error");
+        setMensaje(
+          consumoData.error ??
+            "El pago se registró pero no hubo stock suficiente. Contacta al restaurante.",
+        );
+        return;
+      }
+
       const r = await crearPedidoDomicilioClientePagado({
         ...data.pedido,
         stripeSessionId: sessionId,

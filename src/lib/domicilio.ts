@@ -21,6 +21,12 @@ import {
 } from "@/lib/domicilio-local";
 import { calcularTotalesDomicilio } from "@/lib/domicilio-totales";
 import { registrarPedidoDomicilioComoVenta } from "@/lib/domicilio-venta";
+import { consumirInventarioPedidoRpc } from "@/lib/inventario-rpc";
+import {
+  faltaColumnasMetadataProductos,
+  PRODUCTOS_SELECT_BASE,
+  PRODUCTOS_SELECT_CON_METADATA,
+} from "@/lib/productos-metadata";
 import {
   disponibilidadUnidadPorProducto,
   revisarInventarioParaLineas,
@@ -59,7 +65,6 @@ export type PedidoLista = {
   repartidor: string | null;
   cuando: string;
   lineas: number;
-  esPrueba: boolean;
   origen: OrigenPedido;
   inventarioSuficiente: boolean;
   pagadoConStripe: boolean;
@@ -105,6 +110,7 @@ export type ProductoDomicilio = {
 
 export type ProductoMenuCliente = ProductoDomicilio & {
   descripcion: string;
+  imagenUrl: string | null;
 };
 
 function descripcionProducto(tipo: ProductoDomicilio["tipo"], categoria: string) {
@@ -185,7 +191,6 @@ function aLista(p: PedidoAlmacenado): PedidoLista {
     repartidor: p.repartidor,
     cuando: p.creadoEn,
     lineas: p.lineas.length,
-    esPrueba: Boolean(p.esPrueba),
     origen: p.origen ?? "staff",
     inventarioSuficiente: p.inventarioSuficiente !== false,
     pagadoConStripe: Boolean(p.pagadoConStripe),
@@ -359,14 +364,25 @@ async function cargarProductosPublicos() {
     return { error: "Faltan las variables de Supabase.", productos: [] as ProductoDomicilio[] };
   }
 
-  const [productosRes, categoriasRes] = await Promise.all([
-    supabase
-      .from("productos")
-      .select("id, nombre, codigo, precio, categoria_id, tipo")
-      .eq("activo", true)
-      .in("tipo", ["preparado", "directo", "combo"]),
-    supabase.from("categorias").select("id, nombre, orden"),
-  ]);
+  const categoriasRes = await supabase
+    .from("categorias")
+    .select("id, nombre, orden");
+
+  const productosConMeta = await supabase
+    .from("productos")
+    .select(PRODUCTOS_SELECT_CON_METADATA)
+    .eq("activo", true)
+    .in("tipo", ["preparado", "directo", "combo"]);
+
+  const productosRes =
+    productosConMeta.error &&
+    faltaColumnasMetadataProductos(productosConMeta.error.message)
+      ? await supabase
+          .from("productos")
+          .select(PRODUCTOS_SELECT_BASE)
+          .eq("activo", true)
+          .in("tipo", ["preparado", "directo", "combo"])
+      : productosConMeta;
 
   if (productosRes.error || categoriasRes.error) {
     const msg =
@@ -391,6 +407,12 @@ async function cargarProductosPublicos() {
       precio: Number(p.precio ?? 0),
       categoria: cat?.nombre ?? "Sin categoría",
       tipo,
+      descripcionDb:
+        "descripcion" in p && p.descripcion ? String(p.descripcion) : "",
+      imagenUrl:
+        "imagen_url" in p && p.imagen_url
+          ? String(p.imagen_url).trim() || null
+          : null,
       ordenCategoria: cat?.orden ?? 999,
     };
   });
@@ -404,7 +426,13 @@ async function cargarProductosPublicos() {
 
   return {
     error: null,
-    productos: productos.map(({ ordenCategoria: _, ...rest }) => rest),
+    productos: productos.map(
+      ({ ordenCategoria: _, descripcionDb, imagenUrl, ...rest }) => ({
+        ...rest,
+        descripcionDb,
+        imagenUrl,
+      }),
+    ),
   };
 }
 
@@ -419,10 +447,21 @@ export async function leerMenuCliente() {
 
   const menu: ProductoMenuCliente[] = productos
     .filter((p) => disponible.get(p.id))
-    .map((p) => ({
-      ...p,
-      descripcion: descripcionProducto(p.tipo, p.categoria),
-    }));
+    .map((p) => {
+      const descripcionDb = (p as { descripcionDb?: string }).descripcionDb ?? "";
+      const imagenUrl = (p as { imagenUrl?: string | null }).imagenUrl ?? null;
+      return {
+        id: p.id,
+        nombre: p.nombre,
+        codigo: p.codigo,
+        precio: p.precio,
+        categoria: p.categoria,
+        tipo: p.tipo,
+        descripcion:
+          descripcionDb.trim() || descripcionProducto(p.tipo, p.categoria),
+        imagenUrl,
+      };
+    });
 
   if (menu.length === 0 && productos.length > 0 && invError) {
     return { error: invError, productos: [] as ProductoMenuCliente[] };
@@ -445,7 +484,6 @@ export async function revisarInventarioLineaMenuCliente(
 
 type CrearPedidoOpciones = {
   origen: OrigenPedido;
-  esPrueba: boolean;
   exigirInventario: boolean;
   conUsuario: boolean;
 };
@@ -575,7 +613,7 @@ async function insertarPedidoDomicilio(
       );
   if (revision.error) return { error: revision.error, id: null, folio: null };
 
-  if (opciones.exigirInventario && !opciones.esPrueba && !revision.suficiente) {
+  if (opciones.exigirInventario && !revision.suficiente) {
     const lista = revision.faltantes
       .map((f) => `${f.nombre}: hay ${f.hay}, se necesitan ${f.necesita}`)
       .join("; ");
@@ -596,8 +634,30 @@ async function insertarPedidoDomicilio(
   const usuario = opciones.conUsuario ? await usuarioActual() : { usuarioId: null, usuarioNombre: null };
   const cuando = new Date().toISOString();
   const existentes = pedidosAlmacenados();
+  const pedidoId = nuevoIdPedido();
+
+  const inventarioYaDescontado =
+    Boolean(input.stripeSessionId) && Boolean(input.pagadoConStripe);
+
+  if (opciones.exigirInventario && !inventarioYaDescontado) {
+    const clave = input.stripeSessionId
+      ? `stripe-local:${input.stripeSessionId}`
+      : `pedido:${pedidoId}`;
+    const consumo = await consumirInventarioPedidoRpc(
+      clave,
+      input.lineas.map((l) => ({
+        producto_id: l.producto_id,
+        cantidad: Math.trunc(l.cantidad),
+      })),
+      `Pedido domicilio ${clave}`,
+    );
+    if (consumo.error) {
+      return { error: consumo.error, id: null, folio: null };
+    }
+  }
+
   const pedido: PedidoAlmacenado = {
-    id: nuevoIdPedido(),
+    id: pedidoId,
     folio: siguienteFolioDomicilio(existentes),
     cliente: input.cliente.trim(),
     telefono: input.telefono?.trim()
@@ -613,7 +673,6 @@ async function insertarPedidoDomicilio(
     repartidor: null,
     creadoEn: cuando,
     origen: opciones.origen,
-    esPrueba: opciones.esPrueba,
     stripeSessionId: input.stripeSessionId ?? null,
     pagadoConStripe: Boolean(input.pagadoConStripe),
     inventarioSuficiente: revision.suficiente,
@@ -645,14 +704,12 @@ export async function crearPedidoDomicilio(input: {
   telefono?: string;
   notas?: string;
   lineas: LineaPedidoInput[];
-  esPrueba?: boolean;
 }) {
   const { error: sesionError } = await exigirSesion();
   if (sesionError) return { error: sesionError, id: null as string | null };
 
   return insertarPedidoDomicilio(input, {
     origen: "staff",
-    esPrueba: Boolean(input.esPrueba),
     exigirInventario: true,
     conUsuario: true,
   });
@@ -667,7 +724,6 @@ export async function crearPedidoDomicilioCliente(input: {
 }) {
   return insertarPedidoDomicilio(input, {
     origen: "cliente",
-    esPrueba: false,
     exigirInventario: true,
     conUsuario: false,
   });
@@ -684,7 +740,6 @@ export async function crearPedidoDomicilioClientePagado(
     },
     {
       origen: "cliente",
-      esPrueba: false,
       exigirInventario: true,
       conUsuario: false,
     },
@@ -757,27 +812,25 @@ export async function avanzarPedidoDomicilio(
         return { error: "El código de entrega no coincide." };
       }
     }
-    if (!pedido.esPrueba) {
-      const revision = await revisarInventarioParaLineas(
-        pedido.lineas.map((l) => ({
-          productoId: l.productoId,
-          cantidad: l.cantidad,
-          producto: l.productoNombre,
-        })),
-      );
-      if (revision.error) return { error: revision.error };
-      if (!revision.suficiente) {
-        const lista = revision.faltantes
-          .map((f) => `${f.nombre}: hay ${f.hay}, se necesitan ${f.necesita}`)
-          .join("; ");
-        return { error: `No se puede entregar: inventario insuficiente. ${lista}` };
-      }
-      const venta = await registrarPedidoDomicilioComoVenta(pedido);
-      if (venta.error) {
-        return { error: venta.error };
-      }
-      pedido.ventaId = venta.ventaId;
+    const revision = await revisarInventarioParaLineas(
+      pedido.lineas.map((l) => ({
+        productoId: l.productoId,
+        cantidad: l.cantidad,
+        producto: l.productoNombre,
+      })),
+    );
+    if (revision.error) return { error: revision.error };
+    if (!revision.suficiente) {
+      const lista = revision.faltantes
+        .map((f) => `${f.nombre}: hay ${f.hay}, se necesitan ${f.necesita}`)
+        .join("; ");
+      return { error: `No se puede entregar: inventario insuficiente. ${lista}` };
     }
+    const venta = await registrarPedidoDomicilioComoVenta(pedido);
+    if (venta.error) {
+      return { error: venta.error };
+    }
+    pedido.ventaId = venta.ventaId;
   }
 
   pedido.estado = siguiente;
@@ -834,35 +887,4 @@ export async function cancelarPedidoDomicilio(pedidoId: string, motivo: string) 
   todos[idx] = pedido;
   guardarPedidosAlmacenados(todos);
   return { error: null };
-}
-
-/** Datos ficticios para el botón de pedido de prueba. */
-export function datosPedidoPrueba(
-  productos: ProductoDomicilio[],
-): {
-  cliente: string;
-  domicilio: string;
-  telefono: string;
-  notas: string;
-  lineas: LineaPedidoInput[];
-} | null {
-  if (productos.length < 1) return null;
-  const combo = productos.find((p) => p.tipo === "combo");
-  const plato = productos.find((p) => p.tipo === "preparado") ?? productos[0];
-  const lineas = combo
-    ? [
-        { producto_id: combo.id, cantidad: 1 },
-        { producto_id: plato.id, cantidad: 1 },
-      ]
-    : [
-        { producto_id: productos[0].id, cantidad: 2 },
-        { producto_id: (productos[1] ?? productos[0]).id, cantidad: 1 },
-      ];
-  return {
-    cliente: "Cliente Demo Neto",
-    domicilio: "Av. Reforma 123, Col. Centro, CDMX",
-    telefono: "5512345678",
-    notas: "Pedido de prueba — guardado en este navegador",
-    lineas,
-  };
 }

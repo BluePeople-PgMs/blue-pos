@@ -48,7 +48,6 @@ export type PedidoAlmacenado = {
   /** Checkout Session de Stripe cuando el cliente pagó con tarjeta en /pedir. */
   stripeSessionId?: string | null;
   pagadoConStripe?: boolean;
-  esPrueba?: boolean;
   inventarioSuficiente?: boolean;
   faltantesInventario?: FaltanteInventario[];
   lineas: LineaAlmacenada[];

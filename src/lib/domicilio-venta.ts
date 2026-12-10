@@ -27,10 +27,6 @@ export async function registrarPedidoDomicilioComoVenta(
   pedido: PedidoAlmacenado,
   metodo: MetodoPago = "efectivo",
 ) {
-  if (pedido.esPrueba) {
-    return { error: null, ventaId: null as string | null };
-  }
-
   if (pedido.ventaId) {
     return { error: null, ventaId: pedido.ventaId };
   }

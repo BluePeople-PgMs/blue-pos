@@ -75,7 +75,7 @@ export async function revisarInventarioParaLineas(
 
   const { data: productosVenta, error: productosError } = await supabase
     .from("productos")
-    .select("id, nombre, tipo")
+    .select("id, nombre, tipo, activo")
     .in("id", productoIds);
   if (productosError) {
     return {
@@ -91,6 +91,19 @@ export async function revisarInventarioParaLineas(
   const nombrePorId = new Map(
     (productosVenta ?? []).map((p) => [p.id, p.nombre]),
   );
+  const activoPorId = new Map(
+    (productosVenta ?? []).map((p) => [p.id, p.activo !== false]),
+  );
+
+  for (const id of productoIds) {
+    if (activoPorId.get(id) === false) {
+      return {
+        error: `Producto no disponible: ${nombrePorId.get(id) ?? id}`,
+        faltantes: [],
+        suficiente: false,
+      };
+    }
+  }
 
   const comboIds = productoIds.filter((id) => tipoPorId.get(id) === "combo");
   const componentesPorCombo = new Map<
@@ -121,7 +134,7 @@ export async function revisarInventarioParaLineas(
     if (faltanTipo.length > 0) {
       const { data: prodsComp, error: prodCompError } = await supabase
         .from("productos")
-        .select("id, nombre, tipo")
+        .select("id, nombre, tipo, activo")
         .in("id", faltanTipo);
       if (prodCompError) {
         return {
@@ -133,6 +146,14 @@ export async function revisarInventarioParaLineas(
       for (const p of prodsComp ?? []) {
         tipoPorId.set(p.id, p.tipo);
         nombrePorId.set(p.id, p.nombre);
+        activoPorId.set(p.id, p.activo !== false);
+        if (p.activo === false) {
+          return {
+            error: `Componente no disponible: ${p.nombre}`,
+            faltantes: [],
+            suficiente: false,
+          };
+        }
       }
     }
   }

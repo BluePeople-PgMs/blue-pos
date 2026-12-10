@@ -39,9 +39,17 @@ export const menuModulos: ItemMenu[] = [
     roles: ["administrador"],
   },
   {
+    nombre: "Admin catálogo",
+    href: "/admin/catalogo",
+    resumen: "Alta, precios, imágenes y desactivar productos.",
+    tablas: ["productos", "categorias", "unidades"],
+    requiereSesion: true,
+    roles: ["administrador"],
+  },
+  {
     nombre: "Inventario",
     href: "/inventario",
-    resumen: "Captura de entradas. Las salidas llegan desde las ventas.",
+    resumen: "Existencias, entradas y mermas.",
     tablas: ["existencias", "movimientos_inventario"],
     requiereSesion: true,
     roles: ["administrador"],

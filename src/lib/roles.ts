@@ -22,6 +22,8 @@ const RUTAS_CAJERO = new Set([
   "/catalogos/productos",
 ]);
 
+const RUTAS_SOLO_ADMIN = new Set(["/admin/catalogo"]);
+
 /** Flujo público del cliente (sin menú del punto de venta). */
 export function esRutaPedidoCliente(pathname: string) {
   return pathname.startsWith("/pedir") || pathname.startsWith("/seguimiento");
@@ -30,6 +32,9 @@ export function esRutaPedidoCliente(pathname: string) {
 export function rutaPermitida(rol: RolSistema, pathname: string) {
   if (esRutaPedidoCliente(pathname)) {
     return true;
+  }
+  if (RUTAS_SOLO_ADMIN.has(pathname)) {
+    return rol === "administrador";
   }
   if (rol === "administrador") return true;
   if (RUTAS_CAJERO.has(pathname)) return true;

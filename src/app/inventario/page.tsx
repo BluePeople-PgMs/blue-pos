@@ -21,14 +21,16 @@ export default function InventarioPage() {
               Inicio
             </Link>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight">Entradas</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">
+            Existencias y movimientos
+          </h1>
           <p className="max-w-2xl text-base leading-7 text-muted">
-            Aquí controlas insumos de cocina (desde las recetas) y productos
-            empacados de mostrador. Una entrada suma existencia; al cobrar una
-            venta de terminados se descuenta el empacado vendido.
+            Consulta existencias de insumos y productos empacados. Registra entradas
+            y mermas. Las ventas y los pedidos pagados en línea descuentan
+            inventario solos.
           </p>
         </header>
-        <InventarioVista />
+        <InventarioVista mostrarMerma />
       </main>
       </RequiereAdministrador>
     </RequiereSesion>

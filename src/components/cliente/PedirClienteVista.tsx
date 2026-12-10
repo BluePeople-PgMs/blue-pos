@@ -489,11 +489,14 @@ function CatalogoPorCategoria({
                   }`}
                 >
                   <Image
-                    src={urlImagenCatalogo({
-                      codigo: p.codigo,
-                      nombre: p.nombre,
-                      categoria: p.categoria,
-                    })}
+                    src={
+                      p.imagenUrl ??
+                      urlImagenCatalogo({
+                        codigo: p.codigo,
+                        nombre: p.nombre,
+                        categoria: p.categoria,
+                      })
+                    }
                     alt=""
                     width={72}
                     height={72}

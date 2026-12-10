@@ -10,8 +10,8 @@
 ## Supabase y datos
 
 - Proyecto compartido `blue-pos`. Variables en `.env.local` (ver README).
-- Catálogo oficial para capacitación: `npm run sembrar:catalogo` (una vez por base vacía).
-- No ejecutes `supabase/migrations/20261118190000_datos_prueba_ristorante.sql` si el catálogo Trattoria ya está cargado: duplicaría filas.
+- Catálogo Trattoria Blue: `npm run sembrar:catalogo` y `npm run sembrar:recetas` (una vez por base vacía).
+- Si en Supabase quedó el mini-demo antiguo (folios 1001–1003, “Lasagna della casa”), ejecuta `supabase/aplicar-quitar-datos-prueba.sql` en el SQL Editor.
 
 ## Roles (cajero y administrador)
 

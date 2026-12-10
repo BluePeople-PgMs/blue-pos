@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   leerInventario,
   registrarEntrada,
+  registrarMerma,
   type CajaInventario,
   type MovimientoReciente,
   type ProductoInventario,
@@ -36,10 +37,21 @@ function etiquetaMovimiento(tipo: TipoMovimientoInventario) {
   if (tipo === "salida_venta") {
     return { texto: "Salida venta", signo: "−" as const, icono: "↓" as const };
   }
+  if (tipo === "merma") {
+    return { texto: "Merma", signo: "−" as const, icono: "↓" as const };
+  }
+  if (tipo === "salida_domicilio") {
+    return { texto: "Pedido en línea", signo: "−" as const, icono: "↓" as const };
+  }
   return { texto: "Cancelación", signo: "+" as const, icono: "↺" as const };
 }
 
-export function InventarioVista() {
+export function InventarioVista({
+  mostrarMerma = false,
+}: {
+  mostrarMerma?: boolean;
+}) {
+  const [modoCaptura, setModoCaptura] = useState<"entrada" | "merma">("entrada");
   const [cargando, setCargando] = useState(true);
   const [aviso, setAviso] = useState<string | null>(null);
   const [puedeCapturar, setPuedeCapturar] = useState(false);
@@ -135,12 +147,20 @@ export function InventarioVista() {
     }
 
     setEnviando(true);
-    const { error } = await registrarEntrada({
-      productoId,
-      cantidad: numero,
-      nota,
-      cajaId: cajaId || null,
-    });
+    const { error } =
+      modoCaptura === "merma"
+        ? await registrarMerma({
+            productoId,
+            cantidad: numero,
+            nota,
+            cajaId: cajaId || null,
+          })
+        : await registrarEntrada({
+            productoId,
+            cantidad: numero,
+            nota,
+            cajaId: cajaId || null,
+          });
     setEnviando(false);
     if (error) {
       setResultado(error);
@@ -148,7 +168,11 @@ export function InventarioVista() {
     }
     setCantidad("");
     setNota("");
-    setResultado("Entrada registrada. La existencia ya sumó esa cantidad.");
+    setResultado(
+      modoCaptura === "merma"
+        ? "Merma registrada. La existencia disminuyó."
+        : "Entrada registrada. La existencia ya sumó esa cantidad.",
+    );
     setCargando(true);
     await cargar();
   }
@@ -180,10 +204,39 @@ export function InventarioVista() {
         className="flex flex-col gap-4 rounded-2xl border border-line bg-card px-5 py-5"
       >
         <div>
-          <h2 className="text-lg font-semibold">Nueva entrada</h2>
+          {mostrarMerma ? (
+            <div className="mb-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setModoCaptura("entrada")}
+                className={`rounded-full px-3 py-1 text-sm font-medium ${
+                  modoCaptura === "entrada"
+                    ? "bg-accent text-white"
+                    : "bg-line/30 text-muted"
+                }`}
+              >
+                Entrada
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoCaptura("merma")}
+                className={`rounded-full px-3 py-1 text-sm font-medium ${
+                  modoCaptura === "merma"
+                    ? "bg-accent text-white"
+                    : "bg-line/30 text-muted"
+                }`}
+              >
+                Merma
+              </button>
+            </div>
+          ) : null}
+          <h2 className="text-lg font-semibold">
+            {modoCaptura === "merma" ? "Registrar merma" : "Nueva entrada"}
+          </h2>
           <p className="mt-1 text-sm leading-6 text-muted">
-            Suma existencia de un insumo o producto empacado. Las comidas
-            preparadas no llevan fila aquí: su stock son los ingredientes.
+            {modoCaptura === "merma"
+              ? "Resta existencia por desperdicio o ajuste. No puede quedar en negativo."
+              : "Suma existencia de un insumo o producto empacado. Las comidas preparadas no aparecen aquí: su inventario son los ingredientes."}
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -253,7 +306,11 @@ export function InventarioVista() {
             disabled={!puedeCapturar || enviando}
             className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
-            {enviando ? "Guardando…" : "Registrar entrada"}
+            {enviando
+              ? "Guardando…"
+              : modoCaptura === "merma"
+                ? "Registrar merma"
+                : "Registrar entrada"}
           </button>
           {resultado ? (
             <p role="status" className="text-sm text-muted">
@@ -263,55 +320,17 @@ export function InventarioVista() {
         </div>
       </form>
 
-      {movimientos.length > 0 ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Movimientos recientes</h2>
-          <p className="text-sm text-muted">
-            Entradas suman existencia; cobros restan; cancelaciones devuelven.
-          </p>
-          <ul className="flex flex-col gap-2">
-            {movimientos.map((movimiento) => {
-              const { texto, signo, icono } = etiquetaMovimiento(movimiento.tipo);
-              return (
-                <li
-                  key={movimiento.id}
-                  className="flex items-baseline justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm"
-                >
-                  <span className="min-w-0">
-                    <span
-                      className="mr-1.5 inline-flex size-6 items-center justify-center rounded-full bg-background font-semibold text-accent ring-1 ring-line"
-                      aria-hidden
-                    >
-                      {icono}
-                    </span>
-                    <span className="font-medium text-foreground">{texto}</span>
-                    <span className="text-muted"> · {movimiento.producto}</span>
-                    {movimiento.folioVenta ? (
-                      <span className="text-muted">
-                        {" "}
-                        · folio {movimiento.folioVenta}
-                      </span>
-                    ) : null}
-                    {movimiento.nota ? (
-                      <span className="text-muted"> · {movimiento.nota}</span>
-                    ) : null}
-                  </span>
-                  <span className="shrink-0 font-medium tabular-nums">
-                    {signo}
-                    {textoCantidad(movimiento.cantidad)}
-                    {movimiento.unidad ? ` ${movimiento.unidad}` : ""}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-
       <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-lg font-semibold">Existencias del catálogo</h2>
+          <p className="mt-1 text-sm leading-6 text-muted">
+            Insumos y productos empacados con existencia. Toca una fila para
+            usarla en entrada o merma arriba.
+          </p>
+        </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
-            Buscar en el catálogo
+            Buscar
             <input
               value={busqueda}
               onChange={(evento) => setBusqueda(evento.target.value)}
@@ -395,6 +414,58 @@ export function InventarioVista() {
                       <span className="text-xs text-muted">existencia</span>
                     </span>
                   </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Movimientos recientes</h2>
+          <p className="mt-1 text-sm text-muted">
+            Entradas suman; ventas, pedidos en línea y mermas restan;
+            cancelaciones devuelven.
+          </p>
+        </div>
+        {movimientos.length === 0 ? (
+          <p className="rounded-2xl border border-line bg-card px-5 py-4 text-sm text-muted">
+            Aún no hay movimientos registrados.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {movimientos.map((movimiento) => {
+              const { texto, signo, icono } = etiquetaMovimiento(movimiento.tipo);
+              return (
+                <li
+                  key={movimiento.id}
+                  className="flex items-baseline justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm"
+                >
+                  <span className="min-w-0">
+                    <span
+                      className="mr-1.5 inline-flex size-6 items-center justify-center rounded-full bg-background font-semibold text-accent ring-1 ring-line"
+                      aria-hidden
+                    >
+                      {icono}
+                    </span>
+                    <span className="font-medium text-foreground">{texto}</span>
+                    <span className="text-muted"> · {movimiento.producto}</span>
+                    {movimiento.folioVenta ? (
+                      <span className="text-muted">
+                        {" "}
+                        · folio {movimiento.folioVenta}
+                      </span>
+                    ) : null}
+                    {movimiento.nota ? (
+                      <span className="text-muted"> · {movimiento.nota}</span>
+                    ) : null}
+                  </span>
+                  <span className="shrink-0 font-medium tabular-nums">
+                    {signo}
+                    {textoCantidad(movimiento.cantidad)}
+                    {movimiento.unidad ? ` ${movimiento.unidad}` : ""}
+                  </span>
                 </li>
               );
             })}
