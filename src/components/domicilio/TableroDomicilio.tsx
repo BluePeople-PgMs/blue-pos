@@ -10,9 +10,11 @@ import {
   numeroPaso,
   pasoSiguiente,
   textoCantidad,
+  textoPagoPedido,
   type EstadoPedido,
   type PedidoDomicilio,
 } from "@/lib/domicilio";
+import { getSupabaseBrowser } from "@/lib/supabase";
 
 type Filtro = "curso" | "entregados" | "todos";
 
@@ -50,14 +52,37 @@ export function TableroDomicilio() {
 
   useEffect(() => {
     let activo = true;
-    listarPedidos().then((datos) => {
+
+    function aplicar(datos: Awaited<ReturnType<typeof listarPedidos>>) {
       if (!activo) return;
       setAviso(datos.error);
       setPedidos(datos.pedidos);
       setCargando(false);
-    });
+    }
+
+    void listarPedidos().then(aplicar);
+    const timer = setInterval(() => {
+      void listarPedidos().then(aplicar);
+    }, 8000);
+
+    const supabase = getSupabaseBrowser();
+    const canal = supabase
+      ? supabase
+          .channel("tablero-pedidos-domicilio")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "pedidos_domicilio" },
+            () => {
+              void listarPedidos().then(aplicar);
+            },
+          )
+          .subscribe()
+      : null;
+
     return () => {
       activo = false;
+      clearInterval(timer);
+      if (canal && supabase) void supabase.removeChannel(canal);
     };
   }, []);
 
@@ -135,7 +160,7 @@ export function TableroDomicilio() {
         <p className="rounded-2xl border border-line bg-card px-5 py-5 text-sm leading-6 text-muted">
           {filtro === "entregados"
             ? "Todavía no hay pedidos entregados."
-            : "No hay pedidos en este filtro. Recibe uno en la pantalla 1."}
+            : "No hay pedidos en curso. Los que confirma el cliente en Pedir en línea aparecen aquí, igual que los que recibe caja."}
         </p>
       ) : (
         <ul className="flex flex-col gap-4">
@@ -159,6 +184,12 @@ export function TableroDomicilio() {
                       {pedido.cliente}
                     </h2>
                     <p className="mt-1 text-sm text-muted">{pedido.domicilio}</p>
+                    {pedido.telefono ? (
+                      <p className="text-sm text-muted">Tel: {pedido.telefono}</p>
+                    ) : null}
+                    {pedido.instrucciones ? (
+                      <p className="text-sm text-muted">Notas: {pedido.instrucciones}</p>
+                    ) : null}
                   </div>
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${ESTILO_ESTADO[pedido.estado]}`}
@@ -186,6 +217,14 @@ export function TableroDomicilio() {
                     {dinero(pedido.total)}
                   </span>
                 </p>
+                {textoPagoPedido(pedido) ? (
+                  <p className="text-sm text-muted">
+                    Pago:{" "}
+                    <span className="font-medium text-foreground">
+                      {textoPagoPedido(pedido)}
+                    </span>
+                  </p>
+                ) : null}
 
                 {pedido.repartidor ? (
                   <p className="text-sm text-muted">

@@ -9,6 +9,8 @@ export type ProductoCatalogo = {
   categoria: string;
   orden: number;
   unidad: string;
+  descripcion: string;
+  imagenUrl: string;
 };
 
 export async function leerCatalogo(tipo: TipoCatalogo) {
@@ -23,7 +25,9 @@ export async function leerCatalogo(tipo: TipoCatalogo) {
   const [productosRes, categoriasRes, unidadesRes] = await Promise.all([
     supabase
       .from("productos")
-      .select("id, nombre, precio, codigo, categoria_id, unidad_id")
+      .select(
+        "id, nombre, precio, codigo, categoria_id, unidad_id, descripcion, imagen_url",
+      )
       .eq("tipo", tipo)
       .eq("activo", true),
     supabase.from("categorias").select("id, nombre, orden"),
@@ -59,6 +63,8 @@ export async function leerCatalogo(tipo: TipoCatalogo) {
       categoria: categoria?.nombre ?? "Sin categoría",
       orden: categoria?.orden ?? 999,
       unidad: unidad?.abreviatura ?? unidad?.nombre ?? "",
+      descripcion: producto.descripcion ?? "",
+      imagenUrl: producto.imagen_url ?? "",
     };
   });
 

@@ -81,12 +81,40 @@ export type PedidoDomicilio = {
   folio: string | null;
   cliente: string;
   domicilio: string;
+  telefono: string | null;
+  instrucciones: string | null;
   estado: EstadoPedido;
   total: number;
   repartidor: string | null;
   creadoEn: string;
   lineas: LineaPedido[];
+  metodoPago: string | null;
+  pagoEstado: string | null;
+  pagoReferencia: string | null;
 };
+
+export function textoPagoPedido(pedido: {
+  metodoPago: string | null;
+  pagoEstado: string | null;
+  pagoReferencia: string | null;
+}) {
+  if (!pedido.metodoPago) return null;
+  const metodo =
+    pedido.metodoPago === "tarjeta"
+      ? "Tarjeta"
+      : pedido.metodoPago === "efectivo"
+        ? "Efectivo"
+        : pedido.metodoPago === "transferencia"
+          ? "Transferencia"
+          : pedido.metodoPago;
+  const estado =
+    pedido.pagoEstado === "simulado"
+      ? "simulado"
+      : pedido.pagoEstado === "contra_entrega"
+        ? "contra entrega"
+        : null;
+  return [metodo, estado, pedido.pagoReferencia].filter(Boolean).join(" · ");
+}
 
 export type LineaNueva = {
   productoId: string;
@@ -131,13 +159,26 @@ export async function listarPedidos() {
     return { error: sesionError, pedidos: [] as PedidoDomicilio[] };
   }
 
-  const { data, error } = await supabase
+  const selectCompleto =
+    "id, folio, cliente_nombre, domicilio, cliente_telefono, instrucciones, metodo_pago, pago_estado, pago_referencia, estado, total, repartidor_nombre, created_at, pedido_lineas(id, nombre, cantidad, precio_unitario)";
+  const selectBase =
+    "id, folio, cliente_nombre, domicilio, estado, total, repartidor_nombre, created_at, pedido_lineas(id, nombre, cantidad, precio_unitario)";
+
+  let { data, error } = await supabase
     .from("pedidos_domicilio")
-    .select(
-      "id, folio, cliente_nombre, domicilio, estado, total, repartidor_nombre, created_at, pedido_lineas(id, nombre, cantidad, precio_unitario)",
-    )
+    .select(selectCompleto)
     .order("created_at", { ascending: false })
     .limit(40);
+
+  if (error && faltaColumnaCliente(error.message)) {
+    const segundo = await supabase
+      .from("pedidos_domicilio")
+      .select(selectBase)
+      .order("created_at", { ascending: false })
+      .limit(40);
+    data = segundo.data as typeof data;
+    error = segundo.error;
+  }
 
   if (error) {
     return { error: mensajeLegible(error.message), pedidos: [] as PedidoDomicilio[] };
@@ -160,11 +201,16 @@ export async function listarPedidos() {
       folio: fila.folio,
       cliente: fila.cliente_nombre,
       domicilio: fila.domicilio,
+      telefono: fila.cliente_telefono ?? null,
+      instrucciones: fila.instrucciones ?? null,
       estado: fila.estado,
       total: Number(fila.total),
       repartidor: fila.repartidor_nombre,
       creadoEn: fila.created_at,
       lineas,
+      metodoPago: fila.metodo_pago ?? null,
+      pagoEstado: fila.pago_estado ?? null,
+      pagoReferencia: fila.pago_referencia ?? null,
     });
   }
 
@@ -301,6 +347,19 @@ export async function avanzarPedido(datos: {
   return { error: null };
 }
 
+function faltaColumnaCliente(mensaje: string) {
+  const texto = mensaje.toLowerCase();
+  return (
+    texto.includes("cliente_telefono") ||
+    texto.includes("instrucciones") ||
+    texto.includes("metodo_pago") ||
+    texto.includes("pago_estado") ||
+    texto.includes("pago_referencia") ||
+    texto.includes("schema cache") ||
+    texto.includes("column")
+  );
+}
+
 function mensajeLegible(mensaje: string) {
   const texto = mensaje.toLowerCase();
   if (
@@ -313,9 +372,11 @@ function mensajeLegible(mensaje: string) {
   if (
     texto.includes("pedidos_domicilio") ||
     texto.includes("pedido_lineas") ||
-    texto.includes("schema cache")
+    texto.includes("schema cache") ||
+    texto.includes("cliente_telefono") ||
+    texto.includes("metodo_pago")
   ) {
-    return "La base todavía no tiene las tablas de domicilio. Hay que aplicar la migración nueva.";
+    return "La base todavía no tiene las tablas de domicilio actualizadas. Aplica la migración 20261202143000_cliente_pedidos_domicilio.sql.";
   }
   if (mensaje.includes("<") || mensaje.length > 180) {
     return "No se pudo completar el pedido. La base no respondió.";

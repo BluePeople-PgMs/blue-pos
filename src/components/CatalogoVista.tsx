@@ -126,11 +126,14 @@ export function CatalogoVista({
                 >
                   <div className="relative h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-muted/30 sm:h-20 sm:w-20">
                     <Image
-                      src={urlImagenCatalogo({
-                        codigo: producto.codigo,
-                        nombre: producto.nombre,
-                        categoria: producto.categoria,
-                      })}
+                      src={
+                        producto.imagenUrl ||
+                        urlImagenCatalogo({
+                          codigo: producto.codigo,
+                          nombre: producto.nombre,
+                          categoria: producto.categoria,
+                        })
+                      }
                       alt=""
                       fill
                       sizes="80px"
@@ -145,6 +148,11 @@ export function CatalogoVista({
                         {producto.codigo}
                         {producto.unidad ? ` · ${producto.unidad}` : ""}
                       </p>
+                      {producto.descripcion ? (
+                        <p className="mt-2 text-sm leading-relaxed text-muted">
+                          {producto.descripcion}
+                        </p>
+                      ) : null}
                     </div>
                     <p className="shrink-0 text-sm font-semibold">
                       {dinero(producto.precio)}

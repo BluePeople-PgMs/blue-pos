@@ -1,13 +1,10 @@
 import { Suspense } from "react";
 import { EstadoConexion } from "@/components/EstadoConexion";
 import { LogoPizza } from "@/components/LogoPizza";
-import { PuertaInicio } from "@/components/PuertaInicio";
-import { InicioAcciones } from "@/components/inicio/InicioAcciones";
-import { InicioModulosTecnicos } from "@/components/inicio/InicioModulosTecnicos";
+import { InicioPortada } from "@/components/inicio/InicioPortada";
 
 export default function Home() {
   return (
-    <PuertaInicio>
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-6 py-12">
       <header className="flex flex-col gap-3">
         <p className="text-sm font-semibold tracking-[0.14em] text-accent uppercase">
@@ -18,28 +15,27 @@ export default function Home() {
           Trattoria Blue
         </h1>
         <p className="max-w-2xl text-lg leading-8 text-muted">
-          Elige una acción abajo para vender, entrar mercancía o revisar
-          cobros. Los módulos técnicos siguen disponibles para el equipo.
+          Clientes piden en línea sin registrarse. El equipo del restaurante
+          inicia sesión para caja, inventario y entregas.
         </p>
       </header>
 
-      <Suspense
-        fallback={
-          <section
-            role="status"
-            className="rounded-2xl border border-line bg-card px-5 py-4 text-sm text-muted"
+      <InicioPortada
+        conexion={
+          <Suspense
+            fallback={
+              <section
+                role="status"
+                className="rounded-2xl border border-line bg-card px-5 py-4 text-sm text-muted"
+              >
+                Revisando la conexión…
+              </section>
+            }
           >
-            Revisando la conexión…
-          </section>
+            <EstadoConexion />
+          </Suspense>
         }
-      >
-        <EstadoConexion />
-      </Suspense>
-
-      <InicioAcciones />
-
-      <InicioModulosTecnicos />
+      />
     </main>
-    </PuertaInicio>
   );
 }

@@ -41,7 +41,13 @@ export function NavMovilPrototipo() {
   const rolActivo = estado === "listo" ? rol : "cajero";
   const enlaces = ENLACES.filter((e) => e.roles.includes(rolActivo));
 
+  if (ruta === "/pedir" || ruta.startsWith("/pedir/")) {
+    return null;
+  }
+
   return (
+    <>
+    <div className="h-20 shrink-0 md:hidden" aria-hidden />
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-2 py-2 backdrop-blur-sm md:hidden"
       aria-label="Accesos rápidos"
@@ -70,5 +76,6 @@ export function NavMovilPrototipo() {
         })}
       </ul>
     </nav>
+    </>
   );
 }

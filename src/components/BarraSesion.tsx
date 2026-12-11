@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { LogoPizza } from "@/components/LogoPizza";
@@ -17,6 +17,7 @@ import { useMontado } from "@/lib/useMontado";
 
 export function BarraSesion() {
   const router = useRouter();
+  const ruta = usePathname();
   const montado = useMontado();
   const { estado: estadoRol, etiqueta: etiquetaRol } = useRol();
   const [usuario, setUsuario] = useState<User | null>(null);
@@ -66,6 +67,10 @@ export function BarraSesion() {
     router.refresh();
   }
 
+  if (ruta === "/pedir" || ruta.startsWith("/pedir/")) {
+    return null;
+  }
+
   return (
     <header className="border-b border-line bg-card/90">
       <div
@@ -106,12 +111,20 @@ export function BarraSesion() {
               </button>
             </>
           ) : (
-            <Link
-              href="/login"
-              className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white hover:opacity-90"
-            >
-              Iniciar sesión
-            </Link>
+            <>
+              <Link
+                href="/pedir"
+                className="rounded-lg border border-accent bg-accent-soft px-3 py-1.5 font-semibold text-accent hover:bg-accent-soft/80"
+              >
+                Pedir en línea
+              </Link>
+              <Link
+                href="/login"
+                className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white hover:opacity-90"
+              >
+                Iniciar sesión
+              </Link>
+            </>
           )}
         </nav>
       </div>

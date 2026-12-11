@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${sourceSans.variable} ${cormorant.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col pb-20 md:pb-0">
+      <body className="flex min-h-full flex-col">
         <RolProvider>
           <BarraSesion />
           <GuardiaRutaPorRol>{children}</GuardiaRutaPorRol>

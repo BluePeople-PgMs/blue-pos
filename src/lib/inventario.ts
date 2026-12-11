@@ -16,7 +16,12 @@ export type CajaInventario = {
   nombre: string;
 };
 
-export type TipoMovimientoInventario = "entrada" | "salida_venta" | "cancelacion";
+export type TipoMovimientoInventario =
+  | "entrada"
+  | "salida_venta"
+  | "cancelacion"
+  | "salida_ajuste"
+  | "salida_pedido";
 
 export type MovimientoReciente = {
   id: string;
@@ -26,6 +31,7 @@ export type MovimientoReciente = {
   unidad: string;
   nota: string;
   folioVenta: string | null;
+  folioPedido: string | null;
   cuando: string;
 };
 
@@ -88,8 +94,16 @@ export async function leerInventario() {
       supabase.from("existencias").select("producto_id, cantidad"),
       supabase
         .from("movimientos_inventario")
-        .select("id, producto_id, cantidad, nota, created_at, tipo, venta_id")
-        .in("tipo", ["entrada", "salida_venta", "cancelacion"])
+        .select(
+          "id, producto_id, cantidad, nota, created_at, tipo, venta_id, pedido_id",
+        )
+        .in("tipo", [
+          "entrada",
+          "salida_venta",
+          "cancelacion",
+          "salida_ajuste",
+          "salida_pedido",
+        ])
         .order("created_at", { ascending: false })
         .limit(12),
     ]);
@@ -112,14 +126,31 @@ export async function leerInventario() {
           filas.map((m) => m.venta_id).filter((id): id is string => Boolean(id)),
         ),
       ];
-      const folios = new Map<string, string | null>();
+      const pedidoIds = [
+        ...new Set(
+          filas
+            .map((m) => m.pedido_id)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      ];
+      const foliosVenta = new Map<string, string | null>();
       if (ventaIds.length > 0) {
         const { data: ventas } = await supabase
           .from("ventas")
           .select("id, folio")
           .in("id", ventaIds);
         for (const venta of ventas ?? []) {
-          folios.set(venta.id, venta.folio);
+          foliosVenta.set(venta.id, venta.folio);
+        }
+      }
+      const foliosPedido = new Map<string, string | null>();
+      if (pedidoIds.length > 0) {
+        const { data: pedidos } = await supabase
+          .from("pedidos_domicilio")
+          .select("id, folio")
+          .in("id", pedidoIds);
+        for (const pedido of pedidos ?? []) {
+          foliosPedido.set(pedido.id, pedido.folio);
         }
       }
       movimientos = filas.map((movimiento) => {
@@ -136,7 +167,10 @@ export async function leerInventario() {
           unidad: unidad?.abreviatura ?? unidad?.nombre ?? "",
           nota: movimiento.nota ?? "",
           folioVenta: movimiento.venta_id
-            ? (folios.get(movimiento.venta_id) ?? null)
+            ? (foliosVenta.get(movimiento.venta_id) ?? null)
+            : null,
+          folioPedido: movimiento.pedido_id
+            ? (foliosPedido.get(movimiento.pedido_id) ?? null)
             : null,
           cuando: movimiento.created_at,
         };
@@ -247,6 +281,78 @@ export async function registrarEntrada(datos: {
         .delete()
         .eq("producto_id", datos.productoId);
     }
+    return { error: mensajeLegible(movimientoError.message) };
+  }
+
+  return { error: null };
+}
+
+export async function registrarSalida(datos: {
+  productoId: string;
+  cantidad: number;
+  nota: string;
+  cajaId: string | null;
+}) {
+  const supabase = getSupabaseBrowser();
+  if (!supabase) {
+    return { error: "Faltan las variables de Supabase." };
+  }
+
+  const { data: sesionData } = await supabase.auth.getSession();
+  if (!sesionData.session) {
+    return { error: SIN_SESION };
+  }
+
+  if (!(datos.cantidad > 0)) {
+    return { error: "La cantidad tiene que ser mayor a cero." };
+  }
+
+  const { data: actual, error: leerError } = await supabase
+    .from("existencias")
+    .select("id, cantidad")
+    .eq("producto_id", datos.productoId)
+    .maybeSingle();
+
+  if (leerError) {
+    return { error: mensajeLegible(leerError.message) };
+  }
+
+  const anterior = Number(actual?.cantidad ?? 0);
+  const siguiente = anterior - datos.cantidad;
+
+  if (siguiente < 0) {
+    return {
+      error: `No puedes sacar ${datos.cantidad}: solo hay ${anterior} en existencia.`,
+    };
+  }
+
+  if (!actual) {
+    return { error: "Ese producto no tiene fila de existencia." };
+  }
+
+  const { error } = await supabase
+    .from("existencias")
+    .update({ cantidad: siguiente })
+    .eq("id", actual.id);
+  if (error) return { error: mensajeLegible(error.message) };
+
+  const { error: movimientoError } = await supabase
+    .from("movimientos_inventario")
+    .insert({
+      producto_id: datos.productoId,
+      caja_id: datos.cajaId,
+      venta_id: null,
+      pedido_id: null,
+      tipo: "salida_ajuste",
+      cantidad: datos.cantidad,
+      nota: datos.nota.trim() || null,
+    });
+
+  if (movimientoError) {
+    await supabase
+      .from("existencias")
+      .update({ cantidad: anterior })
+      .eq("id", actual.id);
     return { error: mensajeLegible(movimientoError.message) };
   }
 

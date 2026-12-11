@@ -19,12 +19,17 @@ const RUTAS_CAJERO = new Set([
   "/catalogos",
   "/catalogos/comidas",
   "/catalogos/productos",
+  "/pedir",
+  "/pedir/carrito",
+  "/pedir/envio",
+  "/pedir/confirmar",
 ]);
 
 export function rutaPermitida(rol: RolSistema, pathname: string) {
   if (rol === "administrador") return true;
   if (RUTAS_CAJERO.has(pathname)) return true;
   if (pathname === "/domicilio" || pathname.startsWith("/domicilio/")) return true;
+  if (pathname === "/pedir" || pathname.startsWith("/pedir/")) return true;
   return pathname.startsWith("/catalogos/");
 }
 

@@ -61,7 +61,12 @@ const ACCIONES: Accion[] = [
 
 export function InicioAcciones() {
   const { rol, estado, etiqueta } = useRol();
-  const rolActivo = estado === "listo" ? rol : "cajero";
+
+  if (estado !== "listo") {
+    return null;
+  }
+
+  const rolActivo = rol;
   const visibles = ACCIONES.filter((a) => a.roles.includes(rolActivo));
 
   return (
