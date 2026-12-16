@@ -2,7 +2,7 @@ import { AdminProductosVista } from "@/components/catalogos/AdminProductosVista"
 import { RequiereAdministrador } from "@/components/RequiereAdministrador";
 
 export const metadata = {
-  title: "Administrar productos · Trattoria Blue",
+  title: "Administrar productos · Pizza Loka",
 };
 
 export default function CatalogosAdminPage() {

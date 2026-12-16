@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   leerInventario,
   registrarEntrada,
@@ -8,54 +8,20 @@ import {
   type CajaInventario,
   type MovimientoReciente,
   type ProductoInventario,
-  type TipoMovimientoInventario,
 } from "@/lib/inventario";
+import {
+  etiquetaMovimiento,
+  etiquetaTipo,
+  textoCantidad,
+} from "@/components/inventario/inventario-ui";
 
-function normalizar(valor: string) {
-  return valor
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
-
-function textoCantidad(valor: number) {
-  return new Intl.NumberFormat("es-MX", {
-    maximumFractionDigits: 3,
-  }).format(valor);
-}
-
-function etiquetaTipo(tipo: string) {
-  if (tipo === "insumo") return "Insumo";
-  if (tipo === "directo") return "Empacado";
-  return tipo;
-}
-
-function etiquetaMovimiento(tipo: TipoMovimientoInventario) {
-  if (tipo === "entrada") {
-    return { texto: "Entrada", signo: "+" as const, icono: "↑" as const };
-  }
-  if (tipo === "salida_venta") {
-    return { texto: "Salida venta", signo: "−" as const, icono: "↓" as const };
-  }
-  if (tipo === "salida_ajuste") {
-    return { texto: "Salida ajuste", signo: "−" as const, icono: "↓" as const };
-  }
-  if (tipo === "salida_pedido") {
-    return { texto: "Salida pedido", signo: "−" as const, icono: "↓" as const };
-  }
-  return { texto: "Cancelación", signo: "+" as const, icono: "↺" as const };
-}
-
-export function InventarioVista() {
+export function InventarioMovimientosVista() {
   const [cargando, setCargando] = useState(true);
   const [aviso, setAviso] = useState<string | null>(null);
   const [puedeCapturar, setPuedeCapturar] = useState(false);
   const [productos, setProductos] = useState<ProductoInventario[]>([]);
   const [cajas, setCajas] = useState<CajaInventario[]>([]);
   const [movimientos, setMovimientos] = useState<MovimientoReciente[]>([]);
-  const [busqueda, setBusqueda] = useState("");
-  const [categoria, setCategoria] = useState("Todas");
-  const [origen, setOrigen] = useState("Todos");
   const [productoId, setProductoId] = useState("");
   const [cantidad, setCantidad] = useState("");
   const [nota, setNota] = useState("");
@@ -91,32 +57,6 @@ export function InventarioVista() {
       activo = false;
     };
   }, []);
-
-  const categorias = useMemo(() => {
-    const orden = new Map<string, number>();
-    for (const producto of productos) {
-      if (!orden.has(producto.categoria)) {
-        orden.set(producto.categoria, producto.orden);
-      }
-    }
-    return [...orden.entries()]
-      .sort((a, b) => a[1] - b[1])
-      .map(([nombre]) => nombre);
-  }, [productos]);
-
-  const visibles = useMemo(() => {
-    const consulta = normalizar(busqueda.trim());
-    return productos.filter((producto) => {
-      if (origen === "Insumos" && producto.tipo !== "insumo") return false;
-      if (origen === "Empacados" && producto.tipo !== "directo") return false;
-      if (categoria !== "Todas" && producto.categoria !== categoria) return false;
-      if (!consulta) return true;
-      return (
-        normalizar(producto.nombre).includes(consulta) ||
-        normalizar(producto.codigo).includes(consulta)
-      );
-    });
-  }, [productos, busqueda, categoria, origen]);
 
   const seleccionado = productos.find((producto) => producto.id === productoId);
 
@@ -170,7 +110,7 @@ export function InventarioVista() {
         role="status"
         className="rounded-2xl border border-line bg-card px-5 py-4 text-sm text-muted"
       >
-        Cargando el catálogo…
+        Cargando movimientos…
       </p>
     );
   }
@@ -191,10 +131,10 @@ export function InventarioVista() {
         className="flex flex-col gap-4 rounded-2xl border border-line bg-card px-5 py-5"
       >
         <div>
-          <h2 className="text-lg font-semibold">Movimiento de inventario</h2>
+          <h2 className="text-lg font-semibold">Registrar movimiento</h2>
           <p className="mt-1 text-sm leading-6 text-muted">
-            Entrada suma existencia; salida manual resta (sin dejar saldos
-            negativos). Las comidas preparadas usan stock de insumos.
+            La entrada suma existencia; la salida manual resta (sin dejar saldos
+            negativos).
           </p>
           <div
             className="mt-3 flex flex-wrap gap-2"
@@ -303,12 +243,16 @@ export function InventarioVista() {
         </div>
       </form>
 
-      {movimientos.length > 0 ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Movimientos recientes</h2>
-          <p className="text-sm text-muted">
-            Entradas suman existencia; cobros restan; cancelaciones devuelven.
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Movimientos recientes</h2>
+        <p className="text-sm text-muted">
+          Entradas suman existencia; cobros restan; cancelaciones devuelven.
+        </p>
+        {movimientos.length === 0 ? (
+          <p className="rounded-2xl border border-line bg-card px-5 py-4 text-sm text-muted">
+            Aún no hay movimientos registrados.
           </p>
+        ) : (
           <ul className="flex flex-col gap-2">
             {movimientos.map((movimiento) => {
               const { texto, signo, icono } = etiquetaMovimiento(movimiento.tipo);
@@ -347,100 +291,6 @@ export function InventarioVista() {
                     {textoCantidad(movimiento.cantidad)}
                     {movimiento.unidad ? ` ${movimiento.unidad}` : ""}
                   </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
-            Buscar en el catálogo
-            <input
-              value={busqueda}
-              onChange={(evento) => setBusqueda(evento.target.value)}
-              placeholder="Nombre o código"
-              className="rounded-xl border border-line bg-card px-3 py-2 text-base font-normal outline-none focus:border-accent"
-            />
-          </label>
-          <p className="text-sm text-muted">
-            {visibles.length} de {productos.length}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Origen">
-          {["Todos", "Insumos", "Empacados"].map((nombre) => (
-            <button
-              key={nombre}
-              type="button"
-              aria-pressed={origen === nombre}
-              onClick={() => setOrigen(nombre)}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                origen === nombre
-                  ? "bg-accent text-white"
-                  : "bg-card text-muted ring-1 ring-line"
-              }`}
-            >
-              {nombre}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Categorías">
-          {["Todas", ...categorias].map((nombre) => (
-            <button
-              key={nombre}
-              type="button"
-              aria-pressed={categoria === nombre}
-              onClick={() => setCategoria(nombre)}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                categoria === nombre
-                  ? "bg-foreground text-background"
-                  : "bg-card text-muted ring-1 ring-line"
-              }`}
-            >
-              {nombre}
-            </button>
-          ))}
-        </div>
-
-        {visibles.length === 0 ? (
-          <p className="rounded-2xl border border-line bg-card px-5 py-4 text-sm text-muted">
-            Ningún producto del catálogo coincide.
-          </p>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {visibles.map((producto) => {
-              const activo = producto.id === productoId;
-              return (
-                <li key={producto.id}>
-                  <button
-                    type="button"
-                    onClick={() => setProductoId(producto.id)}
-                    className={`flex w-full items-start justify-between gap-4 rounded-2xl border px-4 py-4 text-left ${
-                      activo
-                        ? "border-accent bg-accent-soft"
-                        : "border-line bg-card"
-                    }`}
-                  >
-                    <span className="min-w-0">
-                      <span className="block font-medium leading-6">
-                        {producto.nombre}
-                      </span>
-                      <span className="mt-1 block font-mono text-xs text-muted">
-                        {producto.codigo || etiquetaTipo(producto.tipo)}
-                        {producto.unidad ? ` · ${producto.unidad}` : ""}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block text-sm font-semibold">
-                        {producto.existencia === null
-                          ? "—"
-                          : textoCantidad(producto.existencia)}
-                      </span>
-                      <span className="text-xs text-muted">existencia</span>
-                    </span>
-                  </button>
                 </li>
               );
             })}

@@ -86,5 +86,5 @@ export function detallePlatilloCliente(codigo: string): PlatilloClienteMock {
   );
 }
 
-export const NOMBRE_RESTAURANTE = "Trattoria Blue";
-export const SLOGAN_RESTAURANTE = "Cucina italiana a domicilio";
+export const NOMBRE_RESTAURANTE = "Pizza Loka";
+export const SLOGAN_RESTAURANTE = "Pizzas a domicilio";

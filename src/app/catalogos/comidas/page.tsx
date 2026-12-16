@@ -3,7 +3,7 @@ import { CatalogoVista } from "@/components/CatalogoVista";
 import { leerCatalogo } from "@/lib/catalogo";
 
 export const metadata = {
-  title: "Comidas preparadas · Trattoria Blue",
+  title: "Comidas preparadas · Pizza Loka",
 };
 
 export default function ComidasPage() {
@@ -14,8 +14,8 @@ export default function ComidasPage() {
           Comidas preparadas
         </h1>
         <p className="max-w-2xl text-base leading-7 text-muted">
-          Platos de la trattoria. Cada uno se vende por porción y sale de
-          cocina: entradas, pastas, risottos, pizzas al horno y postres.
+          Platos de Pizza Loka. Cada uno se vende por porción y sale de cocina:
+          entradas, pizzas al horno, pastas y postres.
         </p>
       </header>
       <Suspense fallback={<Cargando />}>

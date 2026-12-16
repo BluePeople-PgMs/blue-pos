@@ -2,7 +2,7 @@ import { TableroDomicilio } from "@/components/domicilio/TableroDomicilio";
 import { RequiereSesion } from "@/components/RequiereSesion";
 
 export const metadata = {
-  title: "Domicilio · Trattoria Blue",
+  title: "Domicilio · Pizza Loka",
 };
 
 export default function DomicilioPage() {

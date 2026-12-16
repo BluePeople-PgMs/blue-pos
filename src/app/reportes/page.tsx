@@ -3,7 +3,7 @@ import { ReportesVista } from "@/components/reportes/ReportesVista";
 import { RequiereSesion } from "@/components/RequiereSesion";
 
 export const metadata = {
-  title: "Reportes · Trattoria Blue",
+  title: "Reportes · Pizza Loka",
 };
 
 export default function ReportesPage() {

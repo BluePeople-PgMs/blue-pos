@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LogoPizza } from "@/components/LogoPizza";
 
 export const metadata = {
-  title: "Catálogos · Trattoria Blue",
+  title: "Catálogos · Pizza Loka",
 };
 
 const catalogos = [
@@ -25,12 +25,12 @@ export default function CatalogosPage() {
     <section className="flex flex-col gap-4">
       <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight">
         <LogoPizza className="size-10 shrink-0" />
-        Trattoria Blue
+        Pizza Loka
       </h1>
       <p className="max-w-2xl text-base leading-7 text-muted">
-        Dos catálogos del mismo restaurante italiano. Las comidas se preparan en
-        cocina. Los productos terminados se venden empacados, como la pasta seca
-        y la pizza congelada.
+        Dos catálogos del mismo restaurante. Las comidas se preparan en cocina.
+        Los productos terminados se venden empacados, como la pizza congelada y
+        la despensa.
       </p>
       <ul className="grid gap-4 sm:grid-cols-2">
         {catalogos.map((catalogo) => (

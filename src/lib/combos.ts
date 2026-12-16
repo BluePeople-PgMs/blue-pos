@@ -271,7 +271,7 @@ export async function generarCombos(): Promise<{
     const suma = piezas.reduce((total, pieza) => total + pieza.producto.precio, 0);
     const precioCombo = Math.round(suma * 0.9);
     const codigo = `CMB-${String(indice + 1).padStart(3, "0")}`;
-    const nombre = `Combo trattoria ${indice + 1}`;
+    const nombre = `Combo Pizza Loka ${indice + 1}`;
 
     const { data: comboFila, error: comboError } = await supabase
       .from("productos")

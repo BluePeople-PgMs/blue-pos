@@ -108,7 +108,7 @@ export function FormularioLogin() {
       <header className="flex flex-col gap-2 text-center sm:text-left">
         <p className="flex items-center justify-center gap-2 text-sm font-semibold tracking-[0.14em] text-accent uppercase sm:justify-start">
           <LogoPizza className="size-5" />
-          Trattoria Blue
+          Pizza Loka
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">Iniciar sesión</h1>
       </header>

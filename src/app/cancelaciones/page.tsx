@@ -4,7 +4,7 @@ import { RequiereAdministrador } from "@/components/RequiereAdministrador";
 import { RequiereSesion } from "@/components/RequiereSesion";
 
 export const metadata = {
-  title: "Cancelaciones · Blue POS 2.0",
+  title: "Cancelaciones · Pizza Loka",
 };
 
 export default function CancelacionesPage() {

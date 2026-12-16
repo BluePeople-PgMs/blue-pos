@@ -237,7 +237,7 @@ export function VentasPosLayout({
             <p className="rounded-xl border border-dashed border-line bg-card px-4 py-10 text-center text-sm text-muted">
               {tipoCatalogo === "combos"
                 ? "No hay combos activos. Pide a un administrador generarlos en el módulo Combos."
-                : "Ningún producto con stock en esta categoría. Prueba otra o busca por nombre."}
+                : "Ningún producto con existencia en esta categoría. Prueba otra o busca por nombre."}
             </p>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -282,7 +282,7 @@ export function VentasPosLayout({
                           </p>
                         ) : (
                           <p className="text-[11px] text-muted">
-                            Stock {textoCantidad(p.existencia)} {p.unidad}
+                            Existencia {textoCantidad(p.existencia)} {p.unidad}
                           </p>
                         )}
                         <button

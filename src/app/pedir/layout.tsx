@@ -2,7 +2,7 @@ import { CarritoClienteProvider } from "@/components/cliente/CarritoClienteConte
 import { ClienteEncabezado } from "@/components/cliente/ClienteEncabezado";
 
 export const metadata = {
-  title: "Pedir en línea · Trattoria Blue",
+  title: "Pedir en línea · Pizza Loka",
   description: "Menú, carrito y seguimiento de pedido a domicilio.",
 };
 

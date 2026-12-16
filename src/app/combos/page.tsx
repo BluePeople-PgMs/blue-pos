@@ -3,7 +3,7 @@ import { CombosVista } from "@/components/combos/CombosVista";
 import { RequiereAdministrador } from "@/components/RequiereAdministrador";
 
 export const metadata = {
-  title: "Combos · Blue POS 2.0",
+  title: "Combos · Pizza Loka",
 };
 
 export default function CombosPage() {

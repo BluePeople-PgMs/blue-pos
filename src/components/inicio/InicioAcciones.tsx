@@ -51,10 +51,10 @@ const ACCIONES: Accion[] = [
     roles: ["administrador"],
   },
   {
-    href: "/cancelaciones",
-    titulo: "Historial de cancelaciones",
-    detalle: "Administración: motivos y fechas.",
-    emoji: "↩️",
+    href: "/sucursales",
+    titulo: "Sucursales",
+    detalle: "Administración: dirección, horario y mapa de cada local.",
+    emoji: "📍",
     roles: ["administrador"],
   },
 ];

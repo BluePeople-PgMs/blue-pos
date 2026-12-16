@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4efe6;
-  --foreground: #2c1812;
-  --card: #fffaf4;
-  --line: #e6d5c8;
-  --muted: #6e564c;
-  --accent: #7a1f24;
-  --accent-soft: #f6e7e3;
-  --warn: #6b4f1d;
-  --warn-soft: #f8ecd9;
-  --danger: #6e2218;
-  --danger-soft: #f8e6e2;
-  --olive: #3d6b45;
-  --olive-soft: #e7f0e6;
+  --background: #f3f4f6;
+  --foreground: #111827;
+  --card: #ffffff;
+  --line: #e5e7eb;
+  --muted: #6b7280;
+  --accent: #8b5cff;
+  --accent-soft: #eee7ff;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --olive: #7c3aed;
+  --olive-soft: #ede9fe;
+  --header: #111827;
+  --header-foreground: #ffffff;
 }
 
 @theme inline {
@@ -30,8 +32,10 @@
   --color-danger-soft: var(--danger-soft);
   --color-olive: var(--olive);
   --color-olive-soft: var(--olive-soft);
+  --color-header: var(--header);
+  --color-header-foreground: var(--header-foreground);
   --font-sans: var(--font-source);
-  --font-display: var(--font-cormorant);
+  --font-display: var(--font-source);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -44,6 +48,6 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
-  font-weight: 600;
+  font-family: var(--font-sans), "Source Sans 3", Arial, Helvetica, sans-serif;
+  font-weight: 700;
 }

@@ -17,7 +17,7 @@ export const modulos: Modulo[] = [
   {
     nombre: "Catálogos",
     resumen:
-      "Trattoria italiana: comidas preparadas en cocina y productos empacados de mostrador.",
+      "Pizzas y comidas preparadas en cocina, más productos empacados de mostrador.",
     tablas: ["categorias", "unidades", "productos", "cajas"],
     estado: "listo",
     enlaces: [
@@ -75,18 +75,10 @@ export const modulos: Modulo[] = [
     enlaces: [{ href: "/pagos", etiqueta: "Cobrar y consultar" }],
   },
   {
-    nombre: "Cancelaciones",
-    resumen: "Consulta de ventas cobradas canceladas y motivos.",
-    tablas: ["cancelaciones"],
+    nombre: "Sucursales",
+    resumen: "Crear y editar locales con dirección, horario y enlace a mapas.",
+    tablas: ["sucursales"],
     estado: "listo",
-    enlaces: [{ href: "/cancelaciones", etiqueta: "Historial" }],
-  },
-  {
-    nombre: "Reportes",
-    resumen:
-      "Por periodo: ventas, inventario, cancelaciones, combos y platillos más vendidos.",
-    tablas: ["ventas", "movimientos_inventario", "cancelaciones", "venta_lineas"],
-    estado: "listo",
-    enlaces: [{ href: "/reportes", etiqueta: "Ver reportes" }],
+    enlaces: [{ href: "/sucursales", etiqueta: "Administrar sucursales" }],
   },
 ];

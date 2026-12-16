@@ -241,7 +241,7 @@ export function PagoMockCliente({
             CLABE de prueba:{" "}
             <span className="font-mono font-semibold">{CLABE_DEMO}</span>
           </p>
-          <p>Banco demo · beneficiario Trattoria Blue · monto {dinero(total)}</p>
+          <p>Banco demo · beneficiario Pizza Loka · monto {dinero(total)}</p>
           <button
             type="button"
             onClick={confirmarTransferencia}

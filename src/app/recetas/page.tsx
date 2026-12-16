@@ -4,7 +4,7 @@ import { RequiereAdministrador } from "@/components/RequiereAdministrador";
 import { RequiereSesion } from "@/components/RequiereSesion";
 
 export const metadata = {
-  title: "Recetas · Trattoria Blue",
+  title: "Recetas · Pizza Loka",
 };
 
 export default function RecetasPage() {

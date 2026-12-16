@@ -72,19 +72,19 @@ export function BarraSesion() {
   }
 
   return (
-    <header className="border-b border-line bg-card/90">
+    <header className="border-b border-white/10 bg-header text-header-foreground">
       <div
         aria-hidden="true"
-        className="h-1.5 bg-[linear-gradient(90deg,#3d6b45_0_33%,#f4efe6_33%_66%,#7a1f24_66%_100%)]"
+        className="h-1.5 bg-[linear-gradient(90deg,#8b5cff_0_55%,#c4b5fd_55%_100%)]"
       />
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-3 text-sm">
         <Link href="/" className="flex items-center gap-2.5">
           <LogoPizza className="size-9 shrink-0" />
           <span className="flex flex-col">
-          <span className="font-display text-[1.7rem] leading-none font-semibold tracking-tight text-foreground">
-            Trattoria Blue
+          <span className="font-display text-[1.7rem] leading-none font-semibold tracking-tight text-white">
+            Pizza Loka
           </span>
-          <span className="mt-1 text-[0.68rem] font-medium tracking-[0.18em] text-muted uppercase">
+          <span className="mt-1 text-[0.68rem] font-medium tracking-[0.18em] text-white/60 uppercase">
             Punto de venta
           </span>
           </span>
@@ -92,12 +92,12 @@ export function BarraSesion() {
         <nav className="flex flex-wrap items-center gap-3">
           {sesionActiva ? (
             <>
-              <span className="text-muted">
-                <span className="font-medium text-foreground">
+              <span className="text-white/70">
+                <span className="font-medium text-white">
                   {etiquetaSesion}
                 </span>
                 {estadoRol === "listo" ? (
-                  <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
+                  <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">
                     {etiquetaRol}
                   </span>
                 ) : null}
@@ -105,7 +105,7 @@ export function BarraSesion() {
               <button
                 type="button"
                 onClick={() => void cerrarSesion()}
-                className="rounded-lg border border-line bg-background px-3 py-1.5 font-medium text-foreground hover:bg-accent-soft"
+                className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 font-medium text-white hover:bg-white/20"
               >
                 Cerrar sesión
               </button>
@@ -114,7 +114,7 @@ export function BarraSesion() {
             <>
               <Link
                 href="/pedir"
-                className="rounded-lg border border-accent bg-accent-soft px-3 py-1.5 font-semibold text-accent hover:bg-accent-soft/80"
+                className="rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 font-semibold text-white hover:bg-white/20"
               >
                 Pedir en línea
               </Link>

@@ -3,7 +3,7 @@ import { VentasVista } from "@/components/ventas/VentasVista";
 import { RequiereSesion } from "@/components/RequiereSesion";
 
 export const metadata = {
-  title: "Ventas · Trattoria Blue",
+  title: "Ventas · Pizza Loka",
 };
 
 export default function VentasPage() {

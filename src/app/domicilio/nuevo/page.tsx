@@ -2,7 +2,7 @@ import { NuevoPedidoVista } from "@/components/domicilio/NuevoPedidoVista";
 import { RequiereSesion } from "@/components/RequiereSesion";
 
 export const metadata = {
-  title: "Nuevo pedido · Trattoria Blue",
+  title: "Nuevo pedido · Pizza Loka",
 };
 
 export default function NuevoPedidoPage() {
