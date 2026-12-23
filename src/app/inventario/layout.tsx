@@ -23,7 +23,8 @@ export default function InventarioLayout({
             </div>
             <h1 className="text-3xl font-semibold tracking-tight">Inventario</h1>
             <p className="max-w-2xl text-base leading-7 text-muted">
-              Consulta el catálogo y registra entradas y salidas de inventario.
+              Consulta el catálogo, registra entradas y salidas, y revisa cuánto
+              hay de cada insumo en cada sucursal.
             </p>
             <SelectorInventario />
           </header>

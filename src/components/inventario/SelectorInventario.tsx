@@ -7,6 +7,7 @@ import { useMontado } from "@/lib/useMontado";
 const opciones = [
   { href: "/inventario/catalogo", label: "Catálogo" },
   { href: "/inventario/movimientos", label: "Movimientos" },
+  { href: "/inventario/sucursales", label: "Por sucursal" },
 ] as const;
 
 export function SelectorInventario() {

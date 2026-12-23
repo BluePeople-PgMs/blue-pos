@@ -20,7 +20,7 @@ const catalogos: ItemMenu = {
   nombre: "Catálogos",
   href: "/catalogos",
   resumen: "Comidas preparadas y productos empacados de Pizza Loka.",
-  tablas: ["categorias", "unidades", "productos", "cajas"],
+  tablas: ["categorias", "unidades", "productos", "cajas", "proveedores", "producto_proveedores"],
   requiereSesion: true,
   roles: ["cajero", "administrador"],
 };

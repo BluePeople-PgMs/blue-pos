@@ -18,11 +18,12 @@ export const modulos: Modulo[] = [
     nombre: "Catálogos",
     resumen:
       "Pizzas y comidas preparadas en cocina, más productos empacados de mostrador.",
-    tablas: ["categorias", "unidades", "productos", "cajas"],
+    tablas: ["categorias", "unidades", "productos", "cajas", "proveedores", "producto_proveedores"],
     estado: "listo",
     enlaces: [
       { href: "/catalogos/comidas", etiqueta: "Comidas preparadas" },
       { href: "/catalogos/productos", etiqueta: "Productos terminados" },
+      { href: "/catalogos/proveedores", etiqueta: "Proveedores" },
     ],
   },
   {

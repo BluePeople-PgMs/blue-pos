@@ -9,6 +9,11 @@ import {
   type DatosProductoForm,
   type ProductoAdmin,
 } from "@/lib/productos-admin";
+import {
+  guardarProveedoresDeProducto,
+  listarProveedores,
+  type Proveedor,
+} from "@/lib/proveedores";
 
 const TIPOS = [
   { valor: "preparado", etiqueta: "Comida preparada" },
@@ -52,17 +57,24 @@ export function AdminProductosVista() {
   const [unidades, setUnidades] = useState<{ id: string; nombre: string }[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const [proveedores, setProveedores] = useState<Proveedor[]>([]);
+  const [proveedorIds, setProveedorIds] = useState<string[]>([]);
 
   async function recargar() {
-    const [lista, opciones] = await Promise.all([
+    const [lista, opciones, listaProv] = await Promise.all([
       listarProductosAdmin(),
       leerOpcionesCatalogo(),
+      listarProveedores(),
     ]);
     setAviso(lista.error);
     setProductos(lista.productos);
     if (opciones.error && !lista.error) setAviso(opciones.error);
+    if (listaProv.error && !lista.error && !opciones.error) {
+      setAviso(listaProv.error);
+    }
     setCategorias(opciones.categorias);
     setUnidades(opciones.unidades);
+    setProveedores(listaProv.proveedores);
     setCargando(false);
   }
 
@@ -96,12 +108,14 @@ export function AdminProductosVista() {
       imagenUrl: producto.imagenUrl,
       activo: producto.activo,
     });
+    setProveedorIds([...producto.proveedorIds]);
     setMensaje(null);
   }
 
   function nuevoProducto() {
     setEditandoId("nuevo");
     setForm(FORM_VACIO);
+    setProveedorIds([]);
     setMensaje(null);
   }
 
@@ -127,16 +141,26 @@ export function AdminProductosVista() {
     setMensaje(null);
     const id = editandoId === "nuevo" ? null : editandoId;
     const { error, id: guardadoId } = await guardarProductoAdmin(form, id);
-    setGuardando(false);
     if (error) {
+      setGuardando(false);
       setMensaje(error);
       return;
     }
+    if (guardadoId) {
+      const rel = await guardarProveedoresDeProducto(guardadoId, proveedorIds);
+      if (rel.error) {
+        setGuardando(false);
+        setMensaje(rel.error);
+        return;
+      }
+    }
+    setGuardando(false);
     setMensaje(
       id ? "Producto actualizado." : `Producto creado (${guardadoId?.slice(0, 8)}…).`,
     );
     setEditandoId(null);
     setForm(FORM_VACIO);
+    setProveedorIds([]);
     setCargando(true);
     await recargar();
   }
@@ -321,6 +345,44 @@ export function AdminProductosVista() {
               />
               Producto activo en el menú
             </label>
+            <fieldset className="flex flex-col gap-2 sm:col-span-2">
+              <legend className="text-sm font-medium">Proveedores</legend>
+              {proveedores.length === 0 ? (
+                <p className="text-sm text-muted">
+                  Aún no hay proveedores. Créalos en la pestaña Proveedores.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {proveedores.map((proveedor) => {
+                    const marcado = proveedorIds.includes(proveedor.id);
+                    return (
+                      <label
+                        key={proveedor.id}
+                        className={`flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm ring-1 ${
+                          marcado
+                            ? "bg-accent-soft ring-accent"
+                            : "bg-background ring-line"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-accent"
+                          checked={marcado}
+                          onChange={() =>
+                            setProveedorIds((prev) =>
+                              prev.includes(proveedor.id)
+                                ? prev.filter((id) => id !== proveedor.id)
+                                : [...prev, proveedor.id],
+                            )
+                          }
+                        />
+                        {proveedor.nombre}
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </fieldset>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -335,6 +397,7 @@ export function AdminProductosVista() {
               onClick={() => {
                 setEditandoId(null);
                 setForm(FORM_VACIO);
+                setProveedorIds([]);
               }}
               className="rounded-full border border-line px-4 py-2 text-sm font-medium"
             >
@@ -365,6 +428,11 @@ export function AdminProductosVista() {
                 {producto.existencia !== null
                   ? ` · existencia ${producto.existencia}`
                   : ""}
+              </p>
+              <p className="text-xs text-muted">
+                {producto.proveedorNombres.length > 0
+                  ? producto.proveedorNombres.join(" · ")
+                  : "Sin proveedor"}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

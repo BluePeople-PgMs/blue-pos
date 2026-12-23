@@ -14,6 +14,8 @@ export type ProductoAdmin = {
   descripcion: string;
   imagenUrl: string;
   existencia: number | null;
+  proveedorIds: string[];
+  proveedorNombres: string[];
 };
 
 export type CategoriaOpcion = {
@@ -123,19 +125,27 @@ export async function listarProductosAdmin() {
     return { error: SIN_SESION, sesion: false, productos: [] as ProductoAdmin[] };
   }
 
-  const [productosRes, categoriasRes, unidadesRes, existenciasRes] =
-    await Promise.all([
-      supabase
-        .from("productos")
-        .select(
-          "id, nombre, codigo, tipo, precio, activo, categoria_id, unidad_id, descripcion, imagen_url",
-        )
-        .in("tipo", ["preparado", "directo", "combo", "insumo"])
-        .order("nombre"),
-      supabase.from("categorias").select("id, nombre"),
-      supabase.from("unidades").select("id, nombre, abreviatura"),
-      supabase.from("existencias").select("producto_id, cantidad"),
-    ]);
+  const [
+    productosRes,
+    categoriasRes,
+    unidadesRes,
+    existenciasRes,
+    relRes,
+    provRes,
+  ] = await Promise.all([
+    supabase
+      .from("productos")
+      .select(
+        "id, nombre, codigo, tipo, precio, activo, categoria_id, unidad_id, descripcion, imagen_url",
+      )
+      .in("tipo", ["preparado", "directo", "combo", "insumo"])
+      .order("nombre"),
+    supabase.from("categorias").select("id, nombre"),
+    supabase.from("unidades").select("id, nombre, abreviatura"),
+    supabase.from("existencias").select("producto_id, cantidad"),
+    supabase.from("producto_proveedores").select("producto_id, proveedor_id"),
+    supabase.from("proveedores").select("id, nombre"),
+  ]);
 
   const error =
     productosRes.error ??
@@ -155,9 +165,19 @@ export async function listarProductosAdmin() {
   const existencias = new Map(
     (existenciasRes.data ?? []).map((e) => [e.producto_id, Number(e.cantidad)]),
   );
+  const nombresProveedor = new Map(
+    (provRes.data ?? []).map((v) => [v.id, v.nombre as string]),
+  );
+  const idsPorProducto = new Map<string, string[]>();
+  for (const fila of relRes.data ?? []) {
+    const lista = idsPorProducto.get(fila.producto_id) ?? [];
+    lista.push(fila.proveedor_id);
+    idsPorProducto.set(fila.producto_id, lista);
+  }
 
   const productos: ProductoAdmin[] = (productosRes.data ?? []).map((p) => {
     const unidad = p.unidad_id ? unidades.get(p.unidad_id) : undefined;
+    const proveedorIds = idsPorProducto.get(p.id) ?? [];
     return {
       id: p.id,
       nombre: p.nombre,
@@ -173,6 +193,11 @@ export async function listarProductosAdmin() {
       descripcion: p.descripcion ?? "",
       imagenUrl: p.imagen_url ?? "",
       existencia: existencias.has(p.id) ? (existencias.get(p.id) ?? 0) : null,
+      proveedorIds,
+      proveedorNombres: proveedorIds
+        .map((id) => nombresProveedor.get(id) ?? "")
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, "es")),
     };
   });
 

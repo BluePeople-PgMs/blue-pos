@@ -9,6 +9,7 @@ const opciones = [
   { href: "/catalogos/comidas", label: "Comidas preparadas" },
   { href: "/catalogos/productos", label: "Productos terminados" },
   { href: "/catalogos/admin", label: "Administrar", admin: true },
+  { href: "/catalogos/proveedores", label: "Proveedores", admin: true },
 ] as const;
 
 export function SelectorCatalogo() {
