@@ -43,7 +43,12 @@ export type DatosProductoForm = {
   descripcion: string;
   imagenUrl: string;
   activo: boolean;
+  existencia: number;
 };
+
+export function usaExistencia(tipo: string) {
+  return tipo === "insumo" || tipo === "directo";
+}
 
 function mensajeLegible(mensaje: string) {
   if (
@@ -236,6 +241,9 @@ export async function guardarProductoAdmin(
   if (!nombre) return { error: "Escribe el nombre del producto.", id: null };
   if (!tipo) return { error: "Elige el tipo de producto.", id: null };
   if (!(datos.precio >= 0)) return { error: "El precio no puede ser negativo.", id: null };
+  if (usaExistencia(tipo) && (!(datos.existencia >= 0) || Number.isNaN(datos.existencia))) {
+    return { error: "La existencia no puede ser negativa.", id: null };
+  }
   if (!imagenUrlValida(datos.imagenUrl)) {
     return { error: "La imagen debe ser una URL que empiece con http:// o https://.", id: null };
   }
@@ -252,28 +260,89 @@ export async function guardarProductoAdmin(
     activo: datos.activo,
   };
 
+  let idGuardado = productoId ?? null;
+
   if (productoId) {
     const { error } = await supabase.from("productos").update(fila).eq("id", productoId);
     if (error) return { error: mensajeLegible(error.message), id: null };
-    return { error: null, id: productoId };
+  } else {
+    const { data, error } = await supabase
+      .from("productos")
+      .insert(fila)
+      .select("id, tipo")
+      .single();
+
+    if (error || !data) {
+      return { error: mensajeLegible(error?.message ?? "No se pudo crear."), id: null };
+    }
+    idGuardado = data.id;
   }
 
-  const { data, error } = await supabase
-    .from("productos")
-    .insert(fila)
-    .select("id, tipo")
-    .single();
-
-  if (error || !data) {
-    return { error: mensajeLegible(error?.message ?? "No se pudo crear."), id: null };
+  if (idGuardado && usaExistencia(tipo)) {
+    const existenciaError = await aplicarExistencia(
+      supabase,
+      idGuardado,
+      datos.existencia,
+    );
+    if (existenciaError) {
+      return { error: existenciaError, id: idGuardado };
+    }
   }
 
-  if (data.tipo === "directo" || data.tipo === "insumo") {
-    await supabase.from("existencias").insert({
-      producto_id: data.id,
-      cantidad: 0,
+  return { error: null, id: idGuardado };
+}
+
+async function aplicarExistencia(
+  supabase: NonNullable<ReturnType<typeof getSupabaseBrowser>>,
+  productoId: string,
+  cantidadNueva: number,
+) {
+  const { data: actual, error: leerError } = await supabase
+    .from("existencias")
+    .select("id, cantidad")
+    .eq("producto_id", productoId)
+    .maybeSingle();
+  if (leerError) return mensajeLegible(leerError.message);
+
+  const anterior = Number(actual?.cantidad ?? 0);
+  if (actual && anterior === cantidadNueva) return null;
+
+  if (actual) {
+    const { error } = await supabase
+      .from("existencias")
+      .update({ cantidad: cantidadNueva })
+      .eq("id", actual.id);
+    if (error) return mensajeLegible(error.message);
+  } else {
+    const { error } = await supabase.from("existencias").insert({
+      producto_id: productoId,
+      cantidad: cantidadNueva,
     });
+    if (error) return mensajeLegible(error.message);
   }
 
-  return { error: null, id: data.id };
+  const delta = cantidadNueva - anterior;
+  if (delta === 0) return null;
+
+  const { error: movimientoError } = await supabase
+    .from("movimientos_inventario")
+    .insert({
+      producto_id: productoId,
+      caja_id: null,
+      venta_id: null,
+      pedido_id: null,
+      tipo: delta > 0 ? "entrada" : "salida_ajuste",
+      cantidad: Math.abs(delta),
+      nota: "Ajuste desde catálogo",
+    });
+  if (movimientoError) {
+    if (actual) {
+      await supabase
+        .from("existencias")
+        .update({ cantidad: anterior })
+        .eq("id", actual.id);
+    }
+    return mensajeLegible(movimientoError.message);
+  }
+  return null;
 }

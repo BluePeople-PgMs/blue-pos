@@ -6,6 +6,7 @@ import {
   guardarProductoAdmin,
   leerOpcionesCatalogo,
   listarProductosAdmin,
+  usaExistencia,
   type DatosProductoForm,
   type ProductoAdmin,
 } from "@/lib/productos-admin";
@@ -32,6 +33,7 @@ const FORM_VACIO: DatosProductoForm = {
   descripcion: "",
   imagenUrl: "",
   activo: true,
+  existencia: 0,
 };
 
 function dinero(valor: number | null) {
@@ -107,6 +109,7 @@ export function AdminProductosVista() {
       descripcion: producto.descripcion,
       imagenUrl: producto.imagenUrl,
       activo: producto.activo,
+      existencia: producto.existencia ?? 0,
     });
     setProveedorIds([...producto.proveedorIds]);
     setMensaje(null);
@@ -315,6 +318,31 @@ export function AdminProductosVista() {
                 className="rounded-xl border border-line bg-background px-3 py-2 font-normal"
               />
             </label>
+            {usaExistencia(form.tipo) ? (
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                Existencia
+                <input
+                  type="number"
+                  min={0}
+                  step="0.001"
+                  required
+                  value={form.existencia}
+                  onChange={(e) =>
+                    setForm({ ...form, existencia: Number(e.target.value) })
+                  }
+                  className="rounded-xl border border-line bg-background px-3 py-2 font-normal"
+                />
+                <span className="font-normal text-muted">
+                  Cuántas unidades hay ahora. Si sube o baja, queda un
+                  movimiento en Inventario.
+                </span>
+              </label>
+            ) : (
+              <p className="text-sm text-muted">
+                Las comidas preparadas y los combos no tienen existencia propia:
+                usan insumos.
+              </p>
+            )}
             <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
               Descripción
               <textarea
